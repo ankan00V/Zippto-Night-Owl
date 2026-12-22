@@ -9,7 +9,7 @@
 | Read | |
 |---|---|
 | CFO memo, 1 page | [docs/cfo_memo.pdf](docs/cfo_memo.pdf) |
-| Full report, 9 pages | [docs/zippto_night_owl_report.pdf](docs/zippto_night_owl_report.pdf) |
+| Full report, 11 pages | [docs/zippto_night_owl_report.pdf](docs/zippto_night_owl_report.pdf) |
 | Live dashboard | Not deployed yet. [Run it locally](#run-it) in three commands |
 | Answers to the 12 questions | [outputs/answers.md](outputs/answers.md) |
 
@@ -18,13 +18,13 @@
 | Module | Report page | Code |
 |---|---|---|
 | M1 Data quality | 2 | [sql/01_clean.sql](sql/01_clean.sql), [sql/03_data_quality.sql](sql/03_data_quality.sql) |
-| M2 Unit economics | 3 | [sql/02_margin.sql](sql/02_margin.sql), [src/economics.py](src/economics.py) |
-| M3 Twelve questions | 4 and 5 | [sql/questions](sql/questions) |
-| M4 Experiment | 6 | [src/experiment.py](src/experiment.py) |
+| M2 Unit economics | 3, 7 and 8 | [sql/02_margin.sql](sql/02_margin.sql), [src/economics.py](src/economics.py) |
+| M3 Twelve questions | 4 and 11 | [sql/questions](sql/questions) |
+| M4 Experiment | 5 and 6 | [src/experiment.py](src/experiment.py) |
 | M5 Dashboard | | [streamlit_app.py](streamlit_app.py), [app](app) |
 | M6 CFO memo | 1 | [src/report.py](src/report.py) |
-| M7 AI judgment | 9 | [checks](checks), [tests](tests) |
-| Bonus: day orders, forecast, chat | 8 | [src/forecast.py](src/forecast.py), [src/ask.py](src/ask.py) |
+| M7 AI judgment | 10 | [checks](checks), [tests](tests) |
+| Bonus: day orders, forecast, chat | 9 | [src/forecast.py](src/forecast.py), [src/ask.py](src/ask.py) |
 
 ## How margin is computed
 
@@ -63,4 +63,4 @@ python3.12 -m venv .venv
 
 The raw files are not included, because they are the organisers' to share. `data/app/orders.parquet` holds the cleaned orders behind the dashboard. It has order and customer numbers, but no names or contact details.
 
-This project was built with AI help. Page 9 of the report says where it helped, how it was checked, and where it was wrong.
+This project was built with AI help. Page 10 of the report says where it helped, how it was checked, and where it was wrong.

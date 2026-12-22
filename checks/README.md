@@ -1,6 +1,6 @@
 # How this work was checked
 
-Eleven separate AI agents checked this project in four rounds. None of them was a person, so shared blind spots are possible.
+Fourteen separate AI agents checked this project in five rounds. None of them was a person, so shared blind spots are possible.
 
 ## Round 1: rebuild it without seeing our answers
 
@@ -19,7 +19,7 @@ One agent recomputed the numbers from the raw files. One tested the dashboard, c
 | Problem | Fix |
 |---|---|
 | The report said three stores beat four on every way of counting. That is false if fewer than 77% of orders stay | The report and the Decision page now show the crossover and the result if no order moves |
-| Two-store options scored higher in our own model and were not mentioned | They are on page 7, with the reason not to start there |
+| Two-store options scored higher in our own model and were not mentioned | They are in the report, with the reason not to start there |
 | The chat dropped words such as "share" and "not" and answered a different question | Such words now change the query, get a refusal, or are named in a warning |
 | The memo's break-even used modelled demand but called it "today's" | It now uses actual orders |
 | A store's "covered its costs" count was wrong when one test group was selected | The count is only shown for all orders |
@@ -39,11 +39,22 @@ One agent recomputed the memo and report again, one tried to break the chat with
 
 ## Round 4: attack the fixed version
 
-One agent recomputed the memo and page 7 again. One asked the chat 258 new questions, each with its own query for the right answer.
+One agent recomputed the memo and the plan again. One asked the chat 258 new questions, each with its own query for the right answer.
 
 | Problem | Fix |
 |---|---|
 | The Bengaluru stop rule was wrong if Zippto pays discounts in full. It said to go back to four stores, which lose money on that accounting | One line of 43 orders for both cities in that case |
-| "Two stores each would need 36 orders" was true for Hyderabad only | The memo now gives what two stores would earn or lose |
-| The memo said how much of the store cost must stop for the closures to pay, but not for the whole plan | It now gives both: ₹1,324 and ₹1,913 |
+| "Two stores each would need 36 orders" was true for Hyderabad only | The report now gives what two stores would earn or lose |
+| The memo said how much of the store cost must stop for the closures to pay, but not for the whole plan | The report now gives both: ₹1,324 and ₹1,913 |
 | 53 of the 258 chat questions got a confident answer to a different question, such as an average for "the biggest order at night" | The causes were fixed, and the questions are now in [tests/test_ask_review.py](../tests/test_ask_review.py) |
+
+## Round 5: read it as a judge
+
+The report was cut down on 23 December to make it easier to read. Three agents then marked it against the brief, recomputed its numbers from the raw files and edited the wording. The numbers held. The wording did not always:
+
+| Problem | Fix |
+|---|---|
+| The new text said three stores beat four if 77% of orders "move". The 77% is the share of all orders kept, and 75% are kept even if nobody switches store | Reworded |
+| Equal on-time rates in the two test groups were offered as proof that free orders did not slow the shared riders. A shared slowdown would hit both groups alike | It now compares the quietest and busiest store-nights: 80.4% and 79.5% on time |
+| The data quality page gave two counts for the same issue without saying why | It now says one is before duplicates are removed |
+| The page numbers in the README were out of date | Corrected, and now covered by a test |

@@ -68,7 +68,7 @@ def lift(rows, avg, w=330, h=158, labels=True):
     b += f'<polyline points="{" ".join(f"{X(i):.1f},{Y(r["lift"]):.1f}" for i, r in enumerate(rows))}" fill="none" stroke="{FREE}" stroke-width="2" stroke-linejoin="round"/>'
     b += "".join(f'<circle cx="{X(i):.1f}" cy="{Y(r["lift"]):.1f}" r="4" fill="{FREE}" stroke="#fff" stroke-width="1.6"/>' for i, r in enumerate(rows))
     b += text(X(0) + 9, Y(rows[0]["lift"]) - 4, f"+{rows[0]['lift']:.0f}%", 13, INK, weight=650) + text(X(7) - 7, Y(0) + 15, "0%", 13, INK, "end", 650)
-    b += text((X(0) + X(7)) / 2, h - 3, "Week", 10.5, MUTED, "middle")
+    b += text((X(0) + X(7)) / 2, h - 3, "Week (launch was week 9)", 10.5, MUTED, "middle")
     return svg(w, h, b, "Lift in night orders from free delivery, week 9 to 16")
 
 
@@ -104,7 +104,7 @@ def conversion(free, ctrl, w=330, h=158):
         b += f'<polyline points="{" ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(s))}" fill="none" stroke="{c}" stroke-width="2"/>'
         b += "".join(f'<circle cx="{X(i):.1f}" cy="{Y(v):.1f}" r="3.2" fill="{c}" stroke="#fff" stroke-width="1.2"/>' for i, v in enumerate(s))
     b += text(X(1) + 6, Y(free[1]) - 14, "Free delivery", 11.5, INK, "end") + text(X(1) + 12, Y(ctrl[1]) + 13, "Control", 11.5, INK)
-    b += "".join(text(X(i), h - 17, 9 + i, 10.5, MUTED, "middle") for i in range(8)) + text((X(0) + X(7)) / 2, h - 3, "Week", 10.5, MUTED, "middle")
+    b += "".join(text(X(i), h - 17, 9 + i, 10.5, MUTED, "middle") for i in range(8)) + text((X(0) + X(7)) / 2, h - 3, "Week (launch was week 9)", 10.5, MUTED, "middle")
     b += text(X(7) + 8, Y(free[7]) - 1, f"{free[7]:.1f}%", 11.5, INK, weight=600) + text(X(7) + 8, Y(ctrl[7]) + 13, f"{ctrl[7]:.1f}%", 11.5, INK, weight=600)
     return svg(w, h, b, "Cumulative share of users who have ordered at night")
 

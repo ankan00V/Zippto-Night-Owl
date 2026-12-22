@@ -60,3 +60,14 @@ def test_memo_is_one_page_and_opens_the_report(report):
     memo = PdfReader(ROOT / "docs/cfo_memo.pdf").pages
     assert len(memo) == 1
     assert "MemototheCFO" in report[0] and "Whentostop" in report[0]
+
+
+@pytest.mark.parametrize("module, heads", {
+    "M1": ["Dataquality"], "M2": ["Howthemarginisbuilt", "Chargeeveryone", "Whatcouldchange"], "M3": ["The12businessquestions", "Appendix"],
+    "M4": ["Freedeliverygave", "Howfartotrust"], "M6": ["ZipptoNightOwl.MemototheCFO"], "M7": ["AIjudgment"], "Bonus": ["Bonus"]}.items())
+def test_readme_points_to_the_right_pages(report, module, heads):
+    readme = (ROOT / "README.md").read_text()
+    row = next(line for line in readme.splitlines() if line.startswith(f"| {module}"))
+    listed = [int(n) for n in re.findall(r"\d+", row.split("|")[2])]
+    assert listed == [next(i for i, p in enumerate(report, 1) if h in p[:400]) for h in heads]
+    assert f"Full report, {len(report)} pages" in readme

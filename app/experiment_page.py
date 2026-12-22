@@ -5,7 +5,7 @@ from ui import CONTROL, FREE, inr, pct, q, sql_list
 
 E = ui.results("experiment")
 eff = {e["key"]: e for e in E["effects"]}
-ui.page("Free delivery bought early orders, not a lasting habit",
+ui.page("Free delivery gave an early burst that faded",
         f"Half the users got night delivery free and half paid ₹25. Across all four cities, over eight weeks, the free group ordered {eff['orders_per_user']['lift']:.1f}% more at night. "
         "The gap closed week by week, and by week 16 it was too small to measure.")
 cities = st.columns([1, 2])[0].multiselect("City", ui.CITIES, placeholder="All cities", key="x_city")
