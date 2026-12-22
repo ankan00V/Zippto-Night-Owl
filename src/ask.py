@@ -92,14 +92,14 @@ def to_sql(s: Spec) -> str:
 LOSE, MAKE = r"los(?:e|es|ing|s|ses|t)", r"(?:mak(?:e|es|ing)|made|earn(?:s|ed|ing)?)"
 METRIC_WORDS = [
     ("repeat_rate", r"repeat(?: rate| customers?)?|c[oa]me back|reorder\w*|retention|loyal\w*"),
-    ("on_time", r"on[- ]?time(?: rate| deliver(?:y|ies))?|punctual\w*"),
-    ("delivery_minutes", r"(?:average )?delivery (?:times?|minutes|speed)|minutes to deliver|how (?:fast|quick\w*|long)|fastest|slowest|quickest"),
+    ("on_time", r"(?:delivered )?on[- ]?time(?: rate| deliver(?:y|ies))?|punctual\w*"),
+    ("delivery_minutes", r"(?:average )?delivery (?:times?|minutes|speed)|minutes to deliver|how (?:fast|quick\w*)|how long(?= (?:does|do|did|is|are))|fastest|slowest|quickest"),
     ("net_gmv", r"net gmv(?: gmv minus refunds)?|net sales|gmv (?:minus|less|after|net of) refunds"),
     ("refund_rate", r"refund (?:rate|ratio|percent(?:age)?|%)(?: refunded gmv as (?:%|percent(?:age)?|a share) of gmv)?|refunded gmv as (?:%|percent(?:age)?|a share) of gmv"),
     ("refund_value", r"(?:value|amount|sum|total) of (?:the )?refunds?|total refunds?|refund(?:ed)? (?:gmv|value|amount|money)"),
     ("refund_count", r"(?:number|count) of (?:refunds|refunded orders|orders refunded)|refunds|refunded orders|refunded|refund"),
-    ("margin_per_order", rf"making or losing(?: money)?|(?:contribution )?margins?(?: per order)?|profit\w*(?: per order)?|{LOSE}(?: (?:the )?(?:most|least))?(?: money)?|{MAKE}(?: (?:the )?(?:most|least))? money|unit economics"),
-    ("discount_per_order", r"discount(?:s|ed)?(?: per order)?"),
+    ("margin_per_order", rf"making or losing(?: money)?|(?:contribution )?margins?(?: per order)?|profit\w*(?: per order)?|{LOSE}(?: (?:the )?(?:most|least|more|less))?(?: money)?|{MAKE}(?: (?:the )?(?:most|least|more|less))? money|unit economics"),
+    ("discount_per_order", r"discounts?(?: per order)?"),
     ("aov", r"(?:average |avg |mean )?basket (?:sizes?|values?)|average order values?(?: gmv)?|basket(?: sizes?| values?)|(?:average|avg|mean) (?:gmv|order size|order|basket)(?: per order)?|gmv per order|aov|basket|order values?|ticket size"),
     ("gmv", r"gmv|sales"),
     ("orders", r"(?:how many |number of |count of )?(?:delivered )?(?:orders?|deliveries)(?: volume| count)?|volume|demand"),
@@ -111,7 +111,7 @@ DIM_WORDS = [
     ("hr", rf"{ASK} hours?|hourly|time of day|(?:what|which) time"),
     ("week", rf"{ASK} weeks?(?! \d)|weekly|week[- ](?:by|on|over)[- ]week|over time|trend\w*|over the weeks|grow(?:s|n|th|ing)?|shrinking|declin(?:e|ing)|chang(?:e|es|ed|ing)|(?:go|goes|gone|going|went) (?:up|down)"),
     ("experiment_group", rf"{ASK} (?:experiment |test )?groups?|experiment groups?|test groups?"),
-    ("promo_code", rf"{ASK} promo(?: code)?s?"),
+    ("promo_code", r"(?:by|per|each|which|what|every|across|top|worst|best|compare|between) promo(?: code)?s?"),
     ("store_id", rf"(?:{ASK} )?(?:the )?(?:dark )?stores?"),
     ("city", rf"(?:{ASK} )?(?:the )?(?:city|cities)(?:[- ]wise)?"),
 ]
@@ -123,12 +123,19 @@ get gets got explain much many how which who whose with from during has have had
 between their there that this these those they any order orders ordered ordering each every please most least highest lowest best worst top bottom biggest smallest
 largest greatest fewest high low rank ranked ranking place placed placing made make makes making generate generates bring brings take takes come comes happen happens
 across as so go am pm money deliveries delivery rs rupees inr only just please zippto used generated total overall group""".split())
+MAX_CHARS = 400
 NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 COUNT = r"(\d+|" + "|".join(NUM) + ")"
 CLEAN = [  # rewrites that keep the meaning
     (r"'s\b", ""), (r"\blate[- ]night|\blate at night|\bnight[- ]?time", "night"), (r"\bday[- ]time|\bdaytime", "day"),
     (r"\bwith (?:and|or|vs|versus) without free delivery", "free delivery vs control"),
-    (r"\bnet revenue after discounts.*?store-nights with no orders", ""), (r"\bdelivered within the promised minutes", ""), (r"\bafter cleaning", ""),
+    (r"\b(?:the )?(?:most|least) (?:profitable|unprofitable) (hour|city|store|week)", r"which \1 margin"),
+    (r"\b(?:lose|lost|losing) (?:\w+ )?(?:to|on|in) refunds", "refund value"), (r"\b(top|bottom) (?:\d+|three|five|ten) (stores|cities|weeks|hours)", r"\1 \2"),
+    (r"\b(?:an?|the) (?:average|typical|single) (night |day )?order(?! values?| sizes?)", r"per \1order"),
+    (r"\bpre(?:-launch)? (?:and|vs|versus|or) post[- ]launch", "before vs after launch"), (r"\b(?:after|since)( the)? launch (?:than|compared (?:to|with)) before(?: launch)?", "before vs after launch"),
+    (r"\b(?:compared?|vs|versus|against|than) (?:with |to )?(?:the )?(?:last|previous|prior) week", "in weeks 15 and 16"),
+    (r"(\bbetween \d{1,2} ?(?:am|pm)? and) midnight", r"\1 12 am"),
+    (r"\bnet revenue after discounts.{0,200}?store-nights with no orders", ""), (r"\bdelivered within the promised minutes", ""), (r"\bafter cleaning", ""),
     (r"\bof customers with at least one(?: night)? order", ""), (r"\b(?:placed )?(?:2|two) or more", ""), (r"\b(?:can|could|would|will) you", ""),
     (r"\bi(?:'d| would) like to (?:see|know)", ""), (r"\bmost negative", ""), (r"\baverage(?= (?:contribution )?margin)", ""), (r"\b(?:busiest|quietest|peak) (nights?|days?|dates?)", r"single \1 orders"), (r"\b(?:busiest|quietest|peak|most popular) (\w+)", r"which \1 orders"),
     (r"\bdo (?:people|customers|users) (?=order)", ""), (r"\b(?:busiest|quietest)", "orders"),
@@ -144,6 +151,8 @@ REFUSE = [  # (pattern, message, whether Claude may still try)
 
 
 def clean(q: str) -> str:
+    q = q[:MAX_CHARS]
+    q = re.sub(r"\b(\d{1,2})[:.]00 ?(am|pm)\b", r"\1 \2", q.lower())
     t = re.sub(r"[?!;:()\"“”]|\.(?!\d)", " ", q.lower().replace("’", "'")).replace(",", " , ")
     t = re.sub(r"\s+", " ", t).replace("discounts , minus", "discounts minus")
     for pat, new in CLEAN:
@@ -180,7 +189,11 @@ def parse_rules(q: str):
     # Weeks. Launch is week 9 and the data ends in week 16. Only one period is read. A second one stays in `left` and is reported.
     lo, hi, n, w = 9, 16, r"(\d+)", r"(?:weeks? |wk )?"
     launch = r"(?:the )?(?:night )?launch"
-    if has(rf"(?:before|pre)[- ]{launch}") and has(rf"(?:since|after|post)[- ]{launch}|(?:before|pre)[- ]{launch} (?:and|vs|versus|or) (?:after|since)|(?:before and after|before vs after) {launch}") or has(rf"before (?:and|vs|versus|or) (?:after|since) {launch}"):
+    change = r"chang(?:e|es|ed|ing)|(?:go|goes|gone|going|went) (?:up|down)|grow(?:s|n|ing)?|grew|declin(?:e|es|ed|ing)|ris(?:e|es|en|ing)|rose|drop(?:s|ped)?|fall(?:s|en|ing)?|fell|(?:in|de)creas(?:e|es|ed|ing)|improv(?:e|es|ed|ing)"
+    if has(change) and has(rf"(?:since|after|post)[- ]{launch}|{launch} change") and not has(r"nights?|free|control|weeks?|weekly|hours?|trend\w*|over time"):
+        take(rf"{change}|(?:since|after|post)[- ]{launch}|{launch}")  # "did AOV change after launch" compares the two periods
+        dims.append("since_launch"); lo = 1
+    elif has(rf"(?:before|pre)[- ]{launch}") and has(rf"(?:since|after|post)[- ]{launch}|(?:before|pre)[- ]{launch} (?:and|vs|versus|or) (?:after|since)|(?:before and after|before vs after) {launch}") or has(rf"before (?:and|vs|versus|or) (?:after|since) {launch}"):
         take(rf"before (?:and|vs|versus|or) (?:after|since) {launch}|(?:before|pre|since|after|post)[- ]{launch}|after|since")
         dims.append("since_launch"); lo = 1
     elif m := (take(rf"between weeks? {n} (?:and|to) {w}{n}", True) or take(rf"(?:from )?weeks? {n} ?(?:to|-|–|through|until|till) ?{w}{n}", True)):
@@ -233,7 +246,7 @@ def parse_rules(q: str):
     side = lambda x: rf"{x}(?: orders?)?"
     link = r" (?:(?:and|or|,|vs|versus|than|against|compared (?:to|with)|for|of|on|in|at|during|the) )+"
     if take(rf"{side('night')}{link}{side('day')}(?! of)|{side('day')}{link}{side('night')}|daypart"): dims.append("daypart")
-    if m := take(r"(?:per|a|each|every) (night|day)(?! (?:orders?|stores?|customers?|users?))"):
+    if m := take(r"(?:per|a|each|every) (night|day)(?! (?:orders?|deliver(?:y|ies)|stores?|customers?|users?))"):
         spec["per_date"] = True
         if m[1] == "night": spec["daypart"] = "night"
     if take(r"(?:which|what|best|worst|by|in a single) (?:orders )?(?:day|night|date)s?(?! (?:orders?|stores?|customers?|users?|margin|aov|gmv|loss|refund|on|repeat|weeks?|promo|deliver\w*))"
@@ -250,7 +263,8 @@ def parse_rules(q: str):
     # Customers are the measure when they are counted, a filter word after a group name, and otherwise a part we cannot use
     metric = None
     SHARE = r"(?:share|percent(?:age)?|proportion|fraction|%)"
-    per_order = has(r"(?:per|each|an|every) (?:night |day |delivered )?order|a (?:night |day |delivered )?order")
+    noun = r"(?:order|delivery)(?! (?:time|minutes|speed))"
+    per_order = has(rf"(?:per|each|an?|every) (?:(?:night|day|delivered|free|control|{'|'.join(ALIAS.values())}) ){{0,3}}{noun}")
     if take(rf"(?:per|a|each|every) {PEOPLE}"):
         metric = "orders_per_customer"
         if not take(METRIC_WORDS[-1][1]): unknown.append("per customer")
@@ -264,7 +278,7 @@ def parse_rules(q: str):
     # The measure
     much = take(r"how much(?: money)?")
     share = take(rf"(?:what |the )*{SHARE}")
-    biggest = has(rf"(?:biggest|largest|greatest|highest|smallest|lowest) (?:night |day )?(?:loss|profit)|{LOSE} (?:the )?(?:most|least|more|less)|{MAKE} (?:the )?(?:most|least) money")
+    biggest = has(rf"(?:biggest|largest|greatest|highest|smallest|lowest) (?:night |day )?(?:loss|profit)|{LOSE} (?:the )?(?:most|least|more|less)|{MAKE} (?:the )?(?:most|least|more|less) money")
     total = has(r"total|in total|altogether|sum|combined")
     text = left
     if much and metric is None and has(MAKE, left) and not any(has(p, left) for _, p in METRIC_WORDS[:-1]):
@@ -290,7 +304,11 @@ def parse_rules(q: str):
     if take(r"average|avg|mean|typical") and metric not in ("aov", "margin_per_order", "discount_per_order", "delivery_minutes", "on_time", "repeat_rate", "refund_rate", "orders_per_customer"):
         unknown.append("average")
     if total and metric in ("aov", "delivery_minutes"): unknown.append("total")
-    if share and metric in ("refund_count", "refund_value"): metric = "refund_rate" if has("gmv|value|sales") else "refunded_share"
+    if metric == "aov" and has(r"(?:average|avg|mean) (?:gmv|sales) (?:at night |by day )?(?:per|a|each|every) (?:night |day )?(?:week|store|city|hour)"):
+        metric = "gmv"; unknown.append("average")
+    if share and metric in ("refund_count", "refund_value"):
+        metric = "refund_rate" if take("gmv|value|sales") else "refunded_share"
+    if share and metric is None and has("night share"): metric = "orders"
     # A second measure
     for name, p in METRIC_WORDS[:-1]:
         if metric and take(p): unknown.append("two measures at once")
@@ -305,7 +323,7 @@ def parse_rules(q: str):
     if share and metric == "orders":
         of = rf"{SHARE} (?:of )?(?:(?!night)\w+ ){{0,3}}orders\b"
         is_night = r"(?:at |in |during |the )*night"
-        if has(r"night share") or has(rf"{of}.*? (?:are|is|were|was|come|comes|came|happen|happens|placed)(?: placed| made)? {is_night}") or has(rf"{of}(?: (?:in|from) \w+)? (?:at|during)(?: the)? night(?! (?:are|is|were|come|came|from|in))"):
+        if has(r"night share") or has(rf"{of}.*? (?:are|is|were|was|come|comes|came|happen|happens|placed)(?: placed| made)? {is_night}(?! (?:are|is|were|was|have|had|come|came|use|used|from))") or has(rf"{of}(?: (?:in|from) \w+)? (?:at|during)(?: the)? night(?! (?:are|is|were|was|have|had|come|came|use|used|from|in))"):
             metric, night = "night_share", None
             if day or spec.get("hours"): unknown.append("share")
         else: unknown.append("share")
@@ -327,6 +345,21 @@ def parse_rules(q: str):
             else: unknown.append(m[0])
     if many and metric not in ("orders", "customers", "refund_count", "orders_per_customer", None): unknown.append("how many")
     take(r"how many|number of|count of")
+    if m := has(r"(?:how many|number of|count of) (?:of )?(?:our |the |dark |night )*(stores|cities|promo codes|weeks|hours)"): unknown.append(f"how many {m[1]}")
+    yes_no = re.match(r" (?:is|are|was|were|do|does|did|has|have) ", full)
+    if not yes_no and not much and has(rf"orders? (?:that |which |are |were )*(?:{LOSE}|{MAKE}) money") or has(r"(?:which|what|loss[- ]making|unprofitable|profitable) (?:night |day )?orders(?! by| per)"):
+        unknown.append("picking out single orders")
+
+    # "Biggest", "worst" and "most" need something to rank. Without a split the answer would be a plain total or average.
+    raw = " " + re.sub(r"[?,.!]|\bat (?:least|most)\b", " ", q.lower()) + " "
+    best = has(r"biggest|largest|greatest|highest|smallest|lowest|fewest|fastest|slowest|quickest|best|worst|top|bottom|most|least|busiest|quietest|record|maximum|minimum|max|min", raw)
+    if best and yes_no:  # "Is Mumbai the worst city?" needs the other cities too
+        if len(cities) == 1 and dims in ([], ["city"]): cities, dims = [], ["city"]
+        elif len(spec.get("hours", [])) == 1 and dims in ([], ["hr"]): spec.pop("hours"); dims = ["hr"]
+        elif spec.get("experiment_group") and not dims: spec.pop("experiment_group"); dims = ["experiment_group"]
+        elif spec.get("daypart") and not dims and not spec.get("per_date"): spec.pop("daypart"); dims = ["daypart"]
+    if best and (spec.get("per_date") and not dims or has(r"in (?:a|one|any|a single) (?:night|day)", raw)): unknown.append("single days (I can split by hour or week)")
+    elif best and (not dims or has(rf"(?:{best[0].strip()}) (?:night |day |single |gmv )*(?:order|basket)(?! (?:values?|sizes?|volumes?|counts?|numbers?))")): unknown.append(best[0].strip())
 
     unknown += [x for x in re.findall(r"[a-z]{2,}|\d+", left) if x not in STOP]
     if metric is None:
@@ -361,7 +394,7 @@ def parse_claude(q: str, api_key: str, client=None):
         model="claude-opus-5-6", max_tokens=4000, system=SYSTEM,
         output_config={"effort": "low"},
         betas=["server-side-fallback-2026-07-01"], fallbacks="default",
-        messages=[{"role": "user", "content": q[:400]}], output_format=ClaudeReply)
+        messages=[{"role": "user", "content": q[:MAX_CHARS]}], output_format=ClaudeReply)
     if r.stop_reason != "end_turn" or r.parsed_output is None:
         raise RuntimeError(f"No usable reply ({r.stop_reason})")
     s = r.parsed_output.spec if r.parsed_output.supported else None

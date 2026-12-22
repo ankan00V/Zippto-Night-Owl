@@ -1,0 +1,255 @@
+question,expected_sql
+night orders in Mumbai,select count(*) from orders where week>=9 and hr<4 and city='Mumbai'
+How many orders did Hyderabad have in week 12?,select count(*) from orders where week=12 and city='Hyderabad'
+AOV in Gurugram,select avg(gmv) from orders where week>=9 and city='Gurugram'
+total GMV in Bangalore since launch,select sum(gmv) from orders where week>=9 and city='Bengaluru'
+on-time rate in Hyderabad at night,select 100.0*avg(on_time::int) from orders where week>=9 and hr<4 and city='Hyderabad'
+refund rate in Mumbai,select 100.0*sum(refund_gmv)/sum(gmv) from orders where week>=9 and city='Mumbai'
+What is the margin per order at night in Bengaluru?,select avg(margin) from orders where week>=9 and hr<4 and city='Bengaluru'
+total margin at night in Mumbai,select sum(margin) from orders where week>=9 and hr<4 and city='Mumbai'
+How many customers ordered in Gurugram?,select count(distinct customer_no) from orders where week>=9 and city='Gurugram'
+net GMV at night,select sum(gmv)-sum(refund_gmv) from orders where week>=9 and hr<4
+net sales in week 16,select sum(gmv)-sum(refund_gmv) from orders where week=16
+average delivery time in Mumbai,select avg(delivered_minutes) from orders where week>=9 and city='Mumbai'
+how fast are night deliveries in Hyderabad?,select avg(delivered_minutes) from orders where week>=9 and hr<4 and city='Hyderabad'
+orders per customer at night,select count(*)*1.0/count(distinct customer_no) from orders where week>=9 and hr<4
+discount per order at night,select avg(discount) from orders where week>=9 and hr<4
+total discount in Mumbai,select sum(discount) from orders where week>=9 and city='Mumbai'
+refund amount in week 10,select sum(refund_gmv) from orders where week=10
+number of refunds in Gurugram at night,select sum((refund_gmv>0)::int) from orders where week>=9 and hr<4 and city='Gurugram'
+How many orders since launch?,select count(*) from orders where week>=9
+sales in Bombay,select sum(gmv) from orders where week>=9 and city='Mumbai'
+average order value during the day,select avg(gmv) from orders where week>=9 and hr>=4
+repeat rate at night in Mumbai,"select 100.0*avg((k>=2)::int) from (select customer_no,count(*) k from orders where week>=9 and hr<4 and city='Mumbai' group by customer_no)"
+repeat rate for free delivery,"select 100.0*avg((k>=2)::int) from (select customer_no,count(*) k from orders where week>=9 and hr<4 and experiment_group='free_delivery' group by customer_no)"
+How many night orders in week 9?,select count(*) from orders where week=9 and hr<4
+GMV in weeks 13 to 16,select sum(gmv) from orders where week between 13 and 16
+AOV in the last 2 weeks,select avg(gmv) from orders where week>=15
+GMV before launch,select sum(gmv) from orders where week<9
+pre-launch AOV,select avg(gmv) from orders where week<9
+orders after week 12,select count(*) from orders where week>12
+orders before week 5,select count(*) from orders where week<5
+night orders in the first 4 weeks after launch,select count(*) from orders where week between 9 and 12 and hr<4
+orders in the first week,select count(*) from orders where week=1
+night margin in the latest week,select avg(margin) from orders where week=16 and hr<4
+on-time rate from week 12 onwards,select 100.0*avg(on_time::int) from orders where week>=12
+AOV of free delivery orders in Mumbai,select avg(gmv) from orders where week>=9 and hr<4 and experiment_group='free_delivery' and city='Mumbai'
+How many control group orders in Hyderabad at night in week 14?,select count(*) from orders where week=14 and hr<4 and experiment_group='control' and city='Hyderabad'
+margin for free delivery in Gurugram,select avg(margin) from orders where week>=9 and hr<4 and experiment_group='free_delivery' and city='Gurugram'
+refund rate for control at night in Mumbai,select 100.0*sum(refund_gmv)/sum(gmv) from orders where week>=9 and hr<4 and experiment_group='control' and city='Mumbai'
+on-time rate at 2 am in Bengaluru,select 100.0*avg(on_time::int) from orders where week>=9 and hr=2 and city='Bengaluru'
+orders at 1 am in week 16,select count(*) from orders where week=16 and hr=1
+How much GMV did Hyderabad make in weeks 9 to 12 at night?,select sum(gmv) from orders where week between 9 and 12 and hr<4 and city='Hyderabad'
+day orders in Mumbai in week 15,select count(*) from orders where week=15 and hr>=4 and city='Mumbai'
+orders in Bengaluru and Hyderabad at night,"select count(*) from orders where week>=9 and hr<4 and city in ('Bengaluru','Hyderabad') group by city"
+AOV Mumbai vs Hyderabad,"select avg(gmv) from orders where week>=9 and city in ('Mumbai','Hyderabad') group by city"
+compare night margin across cities,select avg(margin) from orders where week>=9 and hr<4 group by city
+night vs day on-time rate,select 100.0*avg(on_time::int) from orders where week>=9 group by daypart
+AOV free delivery vs control,select avg(gmv) from orders where week>=9 and hr<4 group by experiment_group
+refund rate for free delivery vs control group,select 100.0*sum(refund_gmv)/sum(gmv) from orders where week>=9 and hr<4 group by experiment_group
+repeat rate free delivery versus control,"select 100.0*avg((k>=2)::int) from (select experiment_group,customer_no,count(*) k from orders where week>=9 and hr<4 group by experiment_group,customer_no) group by experiment_group"
+orders per customer free delivery vs control,select count(*)*1.0/count(distinct customer_no) from orders where week>=9 and hr<4 group by experiment_group
+Do free delivery customers come back more than control customers?,"select 100.0*avg((k>=2)::int) from (select experiment_group,customer_no,count(*) k from orders where week>=9 and hr<4 group by experiment_group,customer_no) group by experiment_group"
+Does Mumbai make more money than Bengaluru at night?,"select sum(margin) from orders where week>=9 and hr<4 and city in ('Mumbai','Bengaluru') group by city"
+Is Gurugram more profitable than Hyderabad?,"select avg(margin) from orders where week>=9 and city in ('Gurugram','Hyderabad') group by city"
+GMV week 9 vs week 16,"select sum(gmv) from orders where week in (9,16) group by week"
+night orders in week 10 compared to week 15,"select count(*) from orders where week in (10,15) and hr<4 group by week"
+Which group has the better margin at night?,select avg(margin) from orders where week>=9 and hr<4 group by experiment_group
+Do free delivery orders lose more than control?,select sum(margin) from orders where week>=9 and hr<4 group by experiment_group
+How much bigger is AOV during the day than at night?,select avg(gmv) from orders where week>=9 group by daypart
+refund rate night vs day in Mumbai,select 100.0*sum(refund_gmv)/sum(gmv) from orders where week>=9 and city='Mumbai' group by daypart
+margin at 10 pm vs 2 am,"select avg(margin) from orders where week>=9 and hr in (22,2) group by hr"
+AOV before vs after launch,select avg(gmv) from orders where true group by since_launch
+Compare orders before and after launch in Mumbai,select count(*) from orders where true and city='Mumbai' group by since_launch
+on-time rate before and after the launch,select 100.0*avg(on_time::int) from orders where true group by since_launch
+day GMV before versus after night launch,select sum(gmv) from orders where hr>=4 group by since_launch
+refund rate pre-launch vs post-launch,select 100.0*sum(refund_gmv)/sum(gmv) from orders where true group by since_launch
+margin per order before launch and after launch by city,"select avg(margin) from orders where true group by since_launch,city"
+Did AOV change after launch?,select avg(gmv) from orders where true group by since_launch
+Did day orders go up after launch?,select count(*) from orders where hr>=4 group by since_launch
+Did GMV go down after launch?,select sum(gmv) from orders where true group by since_launch
+How did the on-time rate change after launch?,select 100.0*avg(on_time::int) from orders where true group by since_launch
+Did day orders decline since launch?,select count(*) from orders where hr>=4 group by since_launch
+pre vs post launch GMV,select sum(gmv) from orders where true group by since_launch
+Is AOV higher after launch than before?,select avg(gmv) from orders where true group by since_launch
+orders before launch,select count(*) from orders where week<9
+How many orders a day did we get before launch?,select count(*)/56.0 from orders where week<9
+orders per day before and after launch,select count(*)/56.0 from orders where true group by since_launch
+night orders by store,select count(*) from orders where week>=9 and hr<4 group by store_id
+GMV by city and week,"select sum(gmv) from orders where week>=9 group by city,week"
+AOV by hour,select avg(gmv) from orders where week>=9 group by hr
+margin by hour band,select avg(margin) from orders where week>=9 group by hour_band
+orders by hour at night,select count(*) from orders where week>=9 and hr<4 group by hr
+best store by GMV,select sum(gmv) from orders where week>=9 group by store_id
+which week had the highest GMV,select sum(gmv) from orders where week>=9 group by week
+which hour has the worst margin?,select avg(margin) from orders where week>=9 group by hr
+Which store in Mumbai has the lowest on-time rate?,select 100.0*avg(on_time::int) from orders where week>=9 and city='Mumbai' group by store_id
+Which stores in Hyderabad lose the most money at night?,select sum(margin) from orders where week>=9 and hr<4 and city='Hyderabad' group by store_id
+weekly night orders in Gurugram,select count(*) from orders where week>=9 and hr<4 and city='Gurugram' group by week
+trend in night AOV,select avg(gmv) from orders where week>=9 and hr<4 group by week
+are night orders growing?,select count(*) from orders where week>=9 and hr<4 group by week
+most profitable city at night,select avg(margin) from orders where week>=9 and hr<4 group by city
+least profitable hour,select avg(margin) from orders where week>=9 group by hr
+Which city has the most customers?,select count(distinct customer_no) from orders where week>=9 group by city
+customers by week at night,select count(distinct customer_no) from orders where week>=9 and hr<4 group by week
+delivery time by store,select avg(delivered_minutes) from orders where week>=9 group by store_id
+refunds by city,select sum((refund_gmv>0)::int) from orders where week>=9 group by city
+which city has the highest refund rate at night,select 100.0*sum(refund_gmv)/sum(gmv) from orders where week>=9 and hr<4 group by city
+total discount by week,select sum(discount) from orders where week>=9 group by week
+night share by city,select 100.0*avg((hr<4)::int) from orders where week>=9 group by city
+night share of orders by week,select 100.0*avg((hr<4)::int) from orders where week>=9 group by week
+What time do most orders come in?,select count(*) from orders where week>=9 group by hr
+peak hours at night,select count(*) from orders where week>=9 and hr<4 group by hr
+busiest store in Mumbai,select count(*) from orders where week>=9 and city='Mumbai' group by store_id
+quietest hour in Bengaluru,select count(*) from orders where week>=9 and city='Bengaluru' group by hr
+peak hour GMV,select sum(gmv) from orders where week>=9 group by hr
+on-time rate by store in Gurugram at night,select 100.0*avg(on_time::int) from orders where week>=9 and hr<4 and city='Gurugram' group by store_id
+orders per store at night,select count(*) from orders where week>=9 and hr<4 group by store_id
+GMV by week for Mumbai and Gurugram,"select sum(gmv) from orders where week>=9 and city in ('Mumbai','Gurugram') group by week,city"
+order volume by city at night,select count(*) from orders where week>=9 and hr<4 group by city
+demand by hour in Hyderabad,select count(*) from orders where week>=9 and city='Hyderabad' group by hr
+repeat rate by city,"select 100.0*avg((k>=2)::int) from (select city,customer_no,count(*) k from orders where week>=9 group by city,customer_no) group by city"
+orders between midnight and 2 am,"select count(*) from orders where week>=9 and hr in (0,1)"
+orders from 10 pm to 2 am,"select count(*) from orders where week>=9 and hr in (22,23,0,1)"
+AOV after midnight,select avg(gmv) from orders where week>=9 and hr<4
+orders at midnight,select count(*) from orders where week>=9 and hr=0
+GMV from 6 am to 10 am,"select sum(gmv) from orders where week>=9 and hr in (6,7,8,9)"
+orders between 10 pm and midnight,"select count(*) from orders where week>=9 and hr in (22,23)"
+margin 1-3 am,"select avg(margin) from orders where week>=9 and hr in (1,2)"
+orders after 11 pm,
+orders at 2:00 am,select count(*) from orders where week>=9 and hr=2
+orders in the morning,
+how many orders at 8 pm in Mumbai,select count(*) from orders where week>=9 and hr=20 and city='Mumbai'
+"orders in week 10, 11 pm to 1 am","select count(*) from orders where week=10 and hr in (23,0)"
+"GMV in week 12, 10 pm to midnight","select sum(gmv) from orders where week=12 and hr in (22,23)"
+GMV per night in Mumbai,select sum(gmv)/56.0 from orders where week>=9 and hr<4 and city='Mumbai'
+average orders per night,select count(*)/56.0 from orders where week>=9 and hr<4
+refunds per night,select sum((refund_gmv>0)::int)/56.0 from orders where week>=9 and hr<4
+discount per night,select sum(discount)/56.0 from orders where week>=9 and hr<4
+margin per night by city,select sum(margin)/56.0 from orders where week>=9 and hr<4 group by city
+How much does each store lose per night?,select sum(margin)/56.0 from orders where week>=9 and hr<4 group by store_id
+How much does free delivery lose per night?,select sum(margin)/56.0 from orders where week>=9 and hr<4 and experiment_group='free_delivery'
+night orders per night in week 16,select count(*)/7.0 from orders where week=16 and hr<4
+orders per day in Mumbai,select count(*)/56.0 from orders where week>=9 and city='Mumbai'
+AOV per night,
+on-time rate per night,
+orders per night by hour,select count(*)/56.0 from orders where week>=9 and hr<4 group by hr
+What is the most orders we got in a night?,
+What was the biggest loss in a night?,
+highest GMV in a night,
+fewest orders in a day,
+What's the most we have lost in a night?,
+daily night orders,
+average daily orders,
+How much do we lose per delivery at night?,select avg(margin) from orders where week>=9 and hr<4
+How much do we lose on each delivery at night?,select avg(margin) from orders where week>=9 and hr<4
+GMV per delivery at night,select avg(gmv) from orders where week>=9 and hr<4
+How much do we lose per free delivery order?,select avg(margin) from orders where week>=9 and hr<4 and experiment_group='free_delivery'
+How much do we lose on each free delivery order at night?,select avg(margin) from orders where week>=9 and hr<4 and experiment_group='free_delivery'
+How much do we make per control order?,select avg(margin) from orders where week>=9 and hr<4 and experiment_group='control'
+GMV per free delivery order,select avg(gmv) from orders where week>=9 and hr<4 and experiment_group='free_delivery'
+How much do we lose on an average night order?,select avg(margin) from orders where week>=9 and hr<4
+How much does a typical night order lose?,select avg(margin) from orders where week>=9 and hr<4
+How much do we make per order in Mumbai?,select avg(margin) from orders where week>=9 and city='Mumbai'
+How much do we lose per Mumbai order at night?,select avg(margin) from orders where week>=9 and hr<4 and city='Mumbai'
+how much do we lose on every night order,select avg(margin) from orders where week>=9 and hr<4
+total loss per night order,select avg(margin) from orders where week>=9 and hr<4
+How much profit did we make during the day?,select sum(margin) from orders where week>=9 and hr>=4
+total profit at night by store,select sum(margin) from orders where week>=9 and hr<4 group by store_id
+average GMV per week at night,
+average GMV per store at night,
+average sales per week,
+average margin per order by store,select avg(margin) from orders where week>=9 group by store_id
+average weekly orders,
+average discount in Hyderabad,select avg(discount) from orders where week>=9 and city='Hyderabad'
+average refund rate by store,select 100.0*sum(refund_gmv)/sum(gmv) from orders where week>=9 group by store_id
+What is the biggest order at night?,
+What is the largest refund at night?,
+highest order value at night,
+What was the highest GMV order in Mumbai?,
+What is the lowest margin on a night order?,
+fastest delivery at night,
+What is the slowest delivery in Mumbai?,
+smallest basket at night,
+Is Mumbai the worst city for margin at night?,select avg(margin) from orders where week>=9 and hr<4 group by city
+Does Gurugram have the highest AOV?,select avg(gmv) from orders where week>=9 group by city
+Is Hyderabad the best city for on-time?,select 100.0*avg(on_time::int) from orders where week>=9 group by city
+Is Bengaluru our biggest city by orders?,select count(*) from orders where week>=9 group by city
+Does Mumbai get the most night orders?,select count(*) from orders where week>=9 and hr<4 group by city
+Is 1 am the busiest hour at night?,select count(*) from orders where week>=9 and hr<4 group by hr
+What percentage of Mumbai orders are at night?,select 100.0*avg((hr<4)::int) from orders where week>=9 and city='Mumbai'
+What percentage of orders placed at night are from Mumbai?,
+What percentage of orders placed at night are free delivery?,
+What share of orders at night have free delivery?,
+What share of orders at night use a promo code?,
+What share of GMV comes from night orders?,
+What percentage of night orders are on time?,select 100.0*avg(on_time::int) from orders where week>=9 and hr<4
+What percentage of customers come back at night?,"select 100.0*avg((k>=2)::int) from (select customer_no,count(*) k from orders where week>=9 and hr<4 group by customer_no)"
+What share of orders placed at night were in week 16?,
+What percentage of day orders are refunded?,select 100.0*avg((refund_gmv>0)::int) from orders where week>=9 and hr>=4
+What percentage of orders get refunded in Mumbai at night?,select 100.0*avg((refund_gmv>0)::int) from orders where week>=9 and hr<4 and city='Mumbai'
+What % of GMV is refunded at night?,select 100.0*sum(refund_gmv)/sum(gmv) from orders where week>=9 and hr<4
+What percentage of orders are night orders in week 16?,select 100.0*avg((hr<4)::int) from orders where week=16
+What percentage of orders are delivered on time?,select 100.0*avg(on_time::int) from orders where week>=9
+Are night orders delivered on time?,select 100.0*avg(on_time::int) from orders where week>=9 and hr<4
+How many stores have night orders?,
+How many cities have night orders?,
+How many stores do we have?,
+How many stores had orders in week 16?,
+How many stores take orders at night in Mumbai?,
+How many stores lose money at night?,
+How many nights did we lose money?,
+discounted orders at night,
+discounted orders by city,
+Which orders lose money at night?,
+orders losing money by store,
+How many orders lose money at night?,
+late orders in Mumbai,
+orders by promo code,select count(*) from orders where week>=9 group by promo_code
+night orders with SAVE15,
+How many orders used NIGHT15?,
+margin per order by promo code at night,select avg(margin) from orders where week>=9 and hr<4 group by promo_code
+How many orders used a promo code?,
+How many night orders had a promo code?,
+AOV of orders with a promo code,
+which promo code has the best margin,select avg(margin) from orders where week>=9 group by promo_code
+discount by promo code,select avg(discount) from orders where week>=9 group by promo_code
+AOV for SAVE15 vs NIGHT15,
+orders without a promo code,
+GMV per promo code,select sum(gmv) from orders where week>=9 group by promo_code
+Do promo code orders lose money?,
+orders at SBEN01,
+margin at SBEN01 at night,
+How is SMUM03 doing at night?,
+SBEN01 vs SBEN02 night orders,
+night orders at store SHYD02,
+AOV for store SGUR01 in week 12,
+night orders this week vs last week,
+orders in the first 4 weeks vs last 4 weeks,
+last 4 weeks of night orders by city,select count(*) from orders where week>=13 and hr<4 group by city
+"night margin in weeks 9, 12 and 16","select avg(margin) from orders where week in (9,12,16) and hr<4 group by week"
+How much did we refund in Mumbai?,select sum(refund_gmv) from orders where week>=9 and city='Mumbai'
+How many orders were refunded at night in Hyderabad?,select sum((refund_gmv>0)::int) from orders where week>=9 and hr<4 and city='Hyderabad'
+total refunds by city at night,select sum(refund_gmv) from orders where week>=9 and hr<4 group by city
+refund rate by hour,select 100.0*sum(refund_gmv)/sum(gmv) from orders where week>=9 group by hr
+What percentage of GMV do we refund?,select 100.0*sum(refund_gmv)/sum(gmv) from orders where week>=9
+How much did we lose to refunds at night?,select sum(refund_gmv) from orders where week>=9 and hr<4
+refunds by group,select sum((refund_gmv>0)::int) from orders where week>=9 and hr<4 group by experiment_group
+top 5 stores by GMV,select sum(gmv) from orders where week>=9 group by store_id
+top 3 stores by night orders,select count(*) from orders where week>=9 and hr<4 group by store_id
+AOV and margin at night,
+GMV per customer at night,
+orders in Delhi,
+new customers at night,
+How much does delivery cost us at night?,
+delivery fee collected at night,
+median order value,
+orders on Friday nights,
+Which store should we close?,
+How much revenue did we make at night?,
+worst performing store at night,
+orders above 500 rupees,
+How many people used free delivery?,select count(distinct customer_no) from orders where week>=9 and hr<4 and experiment_group='free_delivery'
+unique customers at night by city,select count(distinct customer_no) from orders where week>=9 and hr<4 group by city
+customers in the control group,select count(distinct customer_no) from orders where week>=9 and hr<4 and experiment_group='control'
+How long have we had night orders?,

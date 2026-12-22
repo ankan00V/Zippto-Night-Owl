@@ -1,4 +1,5 @@
 """Questions that reviewers used to break the chat. Each expected number comes from its own direct query, not from ask.py."""
+import csv
 import sys
 from pathlib import Path
 import duckdb
@@ -147,3 +148,19 @@ def test_never_confidently_wrong(q, expected):
     if isinstance(expected, float):
         values = [r[len(spec.group_by)] for r in con.execute(to_sql(spec)).fetchall()]
         assert any(v == pytest.approx(expected, rel=1e-6) for v in values), (spec, values)
+
+
+# 254 more from the last reviewer, each with its own query. No query means the page must say it cannot answer.
+with open(ROOT / "tests/ask_questions.csv", newline="") as f:
+    MORE = [(r["question"], r["expected_sql"]) for r in csv.DictReader(f)]
+
+
+@pytest.mark.parametrize("q, sql", MORE, ids=[q for q, _ in MORE])
+def test_matches_the_reviewers_query(q, sql):
+    spec, unused = (None, []) if refusal(q) else parse_rules(q)
+    if not sql:
+        assert spec is None or unused, spec
+        return
+    assert spec is not None and not unused, unused
+    got = sorted(float(r[len(spec.group_by)]) for r in con.execute(to_sql(spec)).fetchall())
+    assert got == pytest.approx(sorted(float(r[0]) for r in con.execute(sql).fetchall()), rel=1e-5)

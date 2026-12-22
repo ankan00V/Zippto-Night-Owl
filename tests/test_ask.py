@@ -5,7 +5,7 @@ import duckdb
 import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from ask import ClaudeReply, Spec, parse_claude, parse_rules, refusal, to_sql
+from ask import MAX_CHARS, ClaudeReply, Spec, clean, parse_claude, parse_rules, refusal, to_sql
 
 CASES = {
     "Which city loses the most money at night?": dict(metric="total_margin", group_by=["city"], daypart="night"),
@@ -113,3 +113,7 @@ def test_claude_reply_is_constrained():
         parse_claude("x", "k", fake(None, "refusal"))
     with pytest.raises(Exception):
         Spec(metric="aov; DROP TABLE orders")
+
+
+def test_long_input_is_cut_before_parsing():
+    assert len(clean("net revenue after discounts " * 5000)) <= MAX_CHARS + 2
