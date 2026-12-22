@@ -20,8 +20,13 @@ SERIF = "Newsreader, 'Iowan Old Style', Georgia, serif"
 NO_BAR = {"displayModeBar": False}
 
 
-@st.cache_resource
-def con():
+def stamp():
+    """Changes when any data or result file changes, so an update on a running server never serves old numbers."""
+    return max(p.stat().st_mtime_ns for d in ("data/app", "outputs") for p in (ROOT / d).iterdir())
+
+
+@st.cache_resource(max_entries=2)
+def con(version):
     c = duckdb.connect()
     c.execute(f"CREATE TABLE orders AS SELECT * FROM '{ROOT}/data/app/orders.parquet'")
     c.execute(f"CREATE TABLE users AS SELECT * FROM '{ROOT}/data/app/assigned_users.csv'")
@@ -30,14 +35,22 @@ def con():
     return c
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner=False, max_entries=2000)
+def _q(sql, version):
+    return con(version).cursor().execute(sql).df()
+
+
 def q(sql: str) -> pd.DataFrame:
-    return con().cursor().execute(sql).df()
+    return _q(sql, stamp())
 
 
-@st.cache_data
-def results(name: str):
+@st.cache_data(show_spinner=False, max_entries=50)
+def _results(name, version):
     return json.loads((ROOT / f"outputs/{name}.json").read_text())
+
+
+def results(name: str):
+    return _results(name, stamp())
 
 
 def inr(v, d=0, sign=False):
@@ -62,11 +75,11 @@ CSS = f"""<style>
 .block-container {{max-width: 1360px; padding: 4.3rem 1.5rem 4rem}}
 .stApp {{letter-spacing: -.01em}}
 h1 {{font-weight: 320 !important; letter-spacing: -.042em; line-height: 1 !important; font-size: clamp(2.3rem, 4.3vw, 3.7rem) !important; max-width: 21ch; text-wrap: balance; padding: 0 !important}}
-h2 {{font-weight: 360 !important; letter-spacing: -.03em; font-size: 1.85rem !important; line-height: 1.12 !important; padding: 1.6rem 0 .45rem !important; text-wrap: balance}}
+h2 {{font-weight: 360 !important; letter-spacing: -.03em; font-size: 1.85rem !important; line-height: 1.12 !important; padding: 2.1rem 0 .45rem !important; text-wrap: balance}}
 .st-key-head {{padding: 1.8rem 0 1.7rem; border-bottom: 1px solid {GRID}; margin-bottom: .4rem}}
 .lede {{color: #33363F; max-width: 50ch; font-size: 1.12rem; line-height: 1.5; margin: 0}}
 .note {{color: {MUTED}; font-size: .94rem; line-height: 1.5; max-width: 72ch; margin: .1rem 0 .4rem}}
-.st-key-statement {{background: {NAVY} radial-gradient(rgba(255,255,255,.13) 1px, transparent 1.2px) 0 0/22px 22px; padding: 2rem 2rem 1.9rem}}
+.st-key-statement {{background: {NAVY}; padding: 2rem 2rem 1.9rem}}
 .st-key-statement .say {{color: #fff; font-family: {SERIF}; font-weight: 320; font-size: clamp(2.1rem, 4vw, 3.5rem); line-height: 1; letter-spacing: -.042em; max-width: 22ch; text-wrap: balance; margin: 0 0 .9rem}}
 .st-key-statement .sub {{color: {NAVY_TEXT}; font-size: 1.05rem; line-height: 1.5; max-width: 66ch; margin: 0}}
 .kpis {{display: grid; grid-template-columns: repeat(6, 1fr); border: solid {GRID}; border-width: 1px 0; margin: .2rem 0 .6rem}}
@@ -83,16 +96,24 @@ table.t .n + td:not(.n), table.t .n + th:not(.n) {{padding-left: 1.4rem}}
 .scroll {{overflow-x: auto}}
 .verdict {{font-family: {SERIF}; font-weight: 360; letter-spacing: -.02em; font-size: 1.55rem; line-height: 1.25; max-width: 44em; border-left: 3px solid {NIGHT}; padding: .1rem 0 .1rem 1.2rem; margin: 1rem 0}}
 .qa {{border-top: 1px solid {GRID}; padding-top: 1rem; line-height: 1.45}} .qa.a {{font-family: {SERIF}; font-weight: 360; font-size: 1.6rem; letter-spacing: -.03em; line-height: 1.22; font-variant-numeric: lining-nums}}
-[data-testid="stButtonGroup"] > div {{background: {NIGHT}; padding: 5px; gap: 0; width: fit-content; max-width: 100%}}
-[data-testid="stButtonGroup"] button {{border: 0 !important; background: transparent; color: #fff; min-height: 38px; padding: 0 1.1rem}} [data-testid="stButtonGroup"] button p {{color: inherit; font-weight: 500}}
-[data-testid="stButtonGroup"] button:hover {{background: rgba(255,255,255,.14); color: #fff}}
-[data-testid="stButtonGroup"] button[aria-checked="true"], [data-testid="stButtonGroup"] button[aria-pressed="true"], [data-testid="stButtonGroup"] button[kind$="Active"] {{background: #fff !important; color: {INK} !important}}
+[data-testid="stButtonGroup"] > div {{gap: 1.5rem; width: fit-content; max-width: 100%}}
+[data-testid="stButtonGroup"] button {{border: 0 !important; background: none !important; color: {MUTED}; min-height: 40px; padding: 0; box-shadow: inset 0 -1px {GRID}}} [data-testid="stButtonGroup"] button p {{color: inherit; font-weight: 500; font-size: 1rem}}
+[data-testid="stButtonGroup"] button:hover {{color: {INK}}}
+[data-testid="stButtonGroup"] button[aria-checked="true"], [data-testid="stButtonGroup"] button[aria-pressed="true"], [data-testid="stButtonGroup"] button[kind$="Active"] {{color: {INK} !important; box-shadow: inset 0 -2px {NIGHT}}}
+[data-testid="stExpander"] details {{border: 0; border-top: 1px solid {GRID}; background: none}} [data-testid="stExpander"] summary {{padding: .75rem 0; color: {MUTED}; background: none !important}} [data-testid="stExpander"] summary:hover {{color: {NIGHT}}}
+[data-testid="stExpanderDetails"] {{padding: 0 0 1rem}}
+.st-key-answers [data-testid="stExpander"] details {{border: 0}} .st-key-answers > div:first-child .qa {{border-top-color: transparent; padding-top: 0}} .st-key-answers [data-testid="stExpander"] summary {{padding: .1rem 0 .5rem; min-height: 0}} .st-key-answers [data-testid="stVerticalBlock"] {{gap: .35rem}}
+.st-key-plan h2 {{padding-top: 0 !important}} .st-key-sim {{padding-top: 1.1rem}} .st-key-strip .kpis {{border-top: 0; margin-top: 0}}
+@media (min-width: 1000px) {{[data-testid="stToolbar"] > div > div:first-child:not([data-testid])::before {{content: "Zippto Night Owl"; font-family: {SERIF}; font-size: 1.22rem; letter-spacing: -.03em; color: {INK}; white-space: nowrap; padding: 0 1.4rem 0 1.5rem}}}}
 [data-testid="stTopNavLink"] {{background: none !important}} [data-testid="stTopNavLink"][aria-current="page"] {{box-shadow: inset 0 -2px {NIGHT}}}
 :is(a, button, summary, [role=radio], [role=slider]):focus-visible {{outline: 2px solid {NIGHT} !important; outline-offset: 2px}}
 [data-testid="stMain"], [data-testid="stMain"]:focus-visible {{outline: none !important; box-shadow: none}}
 @media (max-width: 900px) {{.block-container {{padding: 4rem .8rem 3rem}} .kpis {{grid-template-columns: repeat(2, 1fr)}} .kpi, .kpi:first-child {{padding: .8rem .8rem}} .kpi:nth-child(odd) {{border-left: 0; padding-left: 0}} .kpi:nth-child(n+3) {{border-top: 1px solid {GRID}}}
   .st-key-statement {{padding: 1.3rem 1.1rem}} .st-key-head {{padding: .8rem 0 1.1rem}} .verdict {{font-size: 1.3rem}} .kpi .v {{font-size: 1.75rem}}}}
-@media (max-width: 640px) {{.st-key-head [data-testid="stHorizontalBlock"] {{gap: 1.9rem}} .st-key-answers [data-testid="stHorizontalBlock"] {{gap: .5rem}} .qa.a {{border-top: 0; padding-top: 0}}}}
+@media (min-width: 641px) and (max-width: 900px) {{.kpis {{grid-template-columns: repeat(3, 1fr)}} .kpi:nth-child(odd) {{border-left: 1px solid {GRID}; padding-left: .8rem}} .kpi:nth-child(3n+1) {{border-left: 0; padding-left: 0}} .kpi:nth-child(3) {{border-top: 0}}}}
+@media (max-width: 640px) {{[data-testid="stButtonGroup"] > div {{gap: 1rem}} table.stack thead {{display: none}} table.stack tr {{display: block; border-bottom: 1px solid {GRID}; padding: .7rem 0}} table.stack td, table.stack .n, table.stack .n + td:not(.n) {{display: flex; justify-content: space-between; gap: 1.2rem; border: 0; padding: .16rem 0; text-align: right; white-space: normal}}
+  table.stack td::before {{content: attr(data-l); color: {MUTED}; text-align: left; flex: none}} table.stack td:first-child {{font-weight: 600; text-align: left}} table.stack td:first-child::before {{display: none}}
+  .st-key-head [data-testid="stHorizontalBlock"] {{gap: 1.9rem}} .st-key-answers [data-testid="stHorizontalBlock"] {{gap: .5rem}} .qa.a {{border-top: 0; padding-top: 0}}}}
 </style>"""
 
 
@@ -118,12 +139,44 @@ def key(*items):
     html('<p class="key">' + "".join(f'<span><i class="dot" style="background:{c}"></i>{n}</span>' for n, c in items) + "</p>")
 
 
-def table(rows, cols, num=()):
-    """rows: list of dicts. cols: {field: header}. num: fields to right-align."""
+def table(rows, cols, num=(), stack=False):
+    """rows: list of dicts. cols: {field: header}. num: fields to right-align. stack: on a phone, show each row as a short list."""
     cls = lambda c: ' class="n"' if c in num else ""
     head = "".join(f"<th{cls(c)}>{h}</th>" for c, h in cols.items())
-    body = "".join("<tr>" + "".join(f"<td{cls(c)}>{r[c]}</td>" for c in cols) + "</tr>" for r in rows)
-    html(f'<div class="scroll"><table class="t"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
+    body = "".join("<tr>" + "".join(f'<td{cls(c)} data-l="{cols[c]}">{r[c]}</td>' for c in cols) + "</tr>" for r in rows)
+    html(f'<div class="scroll"><table class="t{' stack' if stack else ''}"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
+
+
+def side_labels(f, y, left, right):
+    """Text at the two edges of the chart, on its own axis so it lines up with the page at any width."""
+    for x, side, texts in ((0, "right", left), (1, "left", right)):
+        f.add_scatter(x=[x] * len(y), y=y, text=texts, mode="text", textposition=f"middle {side}", textfont=dict(color=INK, size=15), xaxis="x2", hoverinfo="skip", cliponaxis=False)
+    f.update_layout(xaxis2=dict(overlaying="x", range=[0, 1], visible=False, fixedrange=True))
+
+
+def rows_chart(rows, k, bars=False, pad=.03):
+    """One line per item: name on the left, value on the right, and the mark below them. Reads the same on a phone.
+
+    rows: dicts with label, value (text), x, and optionally lo, hi, color, hover.
+    """
+    n = len(rows)
+    f = fig(62 * n + 6, margin=dict(l=0, r=0, t=2, b=4))
+    xs = [v for r in rows for v in (r["x"], r.get("lo"), r.get("hi"), 0) if v is not None]
+    lo, hi = min(xs), max(xs); span = (hi - lo) or 1
+    for i, r in enumerate(rows):
+        y, col = n - 1 - i, r.get("color", NIGHT)
+        if lo < 0: f.add_shape(type="line", x0=0, x1=0, y0=y - .4, y1=y, line=dict(color=INK, width=1), layer="below")
+        if bars:
+            f.add_shape(type="rect", x0=0, x1=r["x"], y0=y - .32, y1=y - .08, fillcolor=col, line_width=0)
+        elif r.get("lo") is not None:
+            f.add_shape(type="line", x0=r["lo"], x1=r["hi"], y0=y - .2, y1=y - .2, line=dict(color=col, width=3), opacity=.4)
+    f.add_scatter(x=[r["x"] for r in rows], y=[n - 1.2 - i for i in range(n)], mode="markers", customdata=[r.get("hover", r["value"]) for r in rows],
+                  marker=dict(size=12, color=[r.get("color", NIGHT) for r in rows], line=dict(color="#fff", width=2), opacity=0 if bars else 1),
+                  hovertemplate="%{customdata}<extra></extra>")
+    f.update_layout(hovermode="closest", hoverdistance=40)
+    f.update_xaxes(range=[lo - pad * span if lo < 0 else 0, hi + pad * span], showticklabels=False, showline=False); f.update_yaxes(range=[-.55, n - .5], showgrid=False, showticklabels=False, showline=False)
+    side_labels(f, [n - .76 - i for i in range(n)], [r["label"] for r in rows], [f"<b>{r['value']}</b>" for r in rows])
+    show(f, k)
 
 
 def fig(height=320, **layout):

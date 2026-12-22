@@ -10,6 +10,6 @@ for a in ui.results("answers"):
     with r:
         ans = "<br>".join(a["answer"].split("; "))
         ui.html(f'<div class="qa a">{ans}</div>')
-        with st.expander("Query and full result"):
+        with st.expander("See the query"):
             st.code(a["sql"], language="sql")
             st.dataframe(a["rows"], hide_index=True)

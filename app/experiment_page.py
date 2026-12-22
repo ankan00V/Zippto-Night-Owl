@@ -61,24 +61,38 @@ with b:
     f.update_yaxes(ticksuffix="%", rangemode="tozero"); f.update_xaxes(dtick=1, title_text="Week")
     ui.show(f, "conv")
 
-ui.h2("What changed and what did not", "All four cities, week 9 to 16. Intervals treat each user as one unit, because one user's orders are not independent. "
-      "The last column corrects for testing seven secondary measures at once.")
+l, r = st.columns([1.35, 1], gap="large")
+with l:
+    ui.h2("What changed and what did not", "Change in the free group against control, all four cities, with 95% intervals. Grey means it could be chance.")
+    pv = lambda e: e.get("p_holm", e["p"])
+    ui.rows_chart([dict(label=e["metric"].replace("Conversion: placed any night order", "Conversion").replace("Frequency: night orders per night customer", "Frequency").replace(", before store cost", "").replace(", day and night", ""),
+                        value=pct(e["lift"], 1, True), x=e["lift"], lo=e["lift_lo"], hi=e["lift_hi"], color=FREE if pv(e) < .05 else "#8A90A0",
+                        hover=f"<b>{pct(e['lift'], 1, True)}</b><br>95% interval {pct(e['lift_lo'], 1, True)} to {pct(e['lift_hi'], 1, True)}") for e in E["effects"]], "effects")
+with r:
+    m = eff["night_margin_user"]
+    ui.h2("The waiver costs more than it brings in")
+    ui.html(f'<p class="verdict">The free group earned {inr(-m["diff"], 2)} less night margin per assigned user, before store costs. '
+            f'Lift would have to reach {E["breakeven_lift"]:.0f}% to pay for itself. Even launch week reached only {E["weekly"][0]["lift"]:.0f}%.</p>')
+    bal = {x["metric"]: x for x in E["balance"]}
+    days, had = bal["Days since sign-up"], bal["Share who ordered at all before launch"]
+    ui.h2("Was it a fair test?")
+    ui.html(f'<p class="lede">Yes. The groups match on size, city, past orders, GMV and margin. Two gaps are small: the free group signed up {-days["diff"]:.0f} days later on average, '
+            f'and {100 * had["free"]:.0f}% of it had ordered before, against {100 * had["control"]:.0f}%. Adjusting for sign-up date and past orders leaves the lift at {pct(E["adjusted"]["lift"], 1, True)}.</p>')
+
 F = {"orders_per_user": lambda v: f"{v:.3f}", "conversion": lambda v: pct(100 * v), "frequency": lambda v: f"{v:.2f}", "day_orders": lambda v: f"{v:.3f}"}
 def p(v): return "n/a" if v is None else "<0.001" if v < .001 else f"{v:.3f}"
-ui.table([dict(m=e["metric"], f=F.get(e["key"], lambda v: inr(v, 2))(e["free"]), c=F.get(e["key"], lambda v: inr(v, 2))(e["control"]),
-               l=pct(e["lift"], 1, True), i=f"{pct(e['lift_lo'], 1, True)} to {pct(e['lift_hi'], 1, True)}", p=p(e.get("p_holm", e["p"])))
-          for e in E["effects"]],
-         dict(m="Measure", f="Free delivery", c="Control", l="Change", i="95% interval", p="p-value"), num=("f", "c", "l", "i", "p"))
-m = eff["night_margin_user"]
-ui.html(f'<p class="verdict">The waiver costs more than it brings in. The free group earned {inr(-m["diff"], 2)} less night margin per assigned user, before store costs. '
-        f'Lift would have to reach {E["breakeven_lift"]:.0f}% to pay for itself, and even launch week reached only {E["weekly"][0]["lift"]:.0f}%.</p>')
-
-ui.h2("Was it a fair test?")
-s = E["novelty_slope"]
-rows = [dict(c="Group sizes match a 50/50 split", r=f"{E['users']['free']:,} and {E['users']['control']:,}, p = {E['srm_p']:.2f}", v="Pass"),
-        dict(c="Same city mix", r=f"p = {E['city_p']:.2f}", v="Pass")]
-rows += [dict(c=x["metric"], r=f"{x['free']:,.{3 if x['free'] < 1 else 1}f} and {x['control']:,.{3 if x['control'] < 1 else 1}f}, p = {x['p']:.3f}, standardised gap {x['smd']:+.3f}".replace("-", "−"),
-              v="Pass" if x["p"] > .05 else "Small gap") for x in E["balance"]]
-rows += [dict(c="Lift after adjusting for sign-up date, city and past orders", r=f"{pct(E['adjusted']['lift'], 1, True)}, against {pct(eff['orders_per_user']['lift'], 1, True)} unadjusted", v="No change"),
-         dict(c="Lift shrinks over time (one test on each user's trend)", r=f"{s['diff']:.4f} orders per user per week, p {p(s['p'])}".replace("-", "−").replace("p <", "p < "), v="Confirmed")]
-ui.table(rows, dict(c="Check", r="Free delivery and control", v="Result"))
+with st.expander("All measures with intervals and p-values"):
+    ui.table([dict(m=e["metric"], f=F.get(e["key"], lambda v: inr(v, 2))(e["free"]), c=F.get(e["key"], lambda v: inr(v, 2))(e["control"]),
+                   l=pct(e["lift"], 1, True), i=f"{pct(e['lift_lo'], 1, True)} to {pct(e['lift_hi'], 1, True)}", p=p(e.get("p_holm", e["p"])))
+              for e in E["effects"]],
+             dict(m="Measure", f="Free delivery", c="Control", l="Change", i="95% interval", p="p-value"), num=("f", "c", "l", "i", "p"))
+    ui.html('<p class="note">Intervals treat each user as one unit, because one user\'s orders are not independent. The p-values correct for testing seven secondary measures at once.</p>')
+with st.expander("Every fairness check"):
+    s = E["novelty_slope"]
+    rows = [dict(c="Group sizes match a 50/50 split", r=f"{E['users']['free']:,} and {E['users']['control']:,}, p = {E['srm_p']:.2f}", v="Pass"),
+            dict(c="Same city mix", r=f"p = {E['city_p']:.2f}", v="Pass")]
+    rows += [dict(c=x["metric"], r=f"{x['free']:,.{3 if x['free'] < 1 else 1}f} and {x['control']:,.{3 if x['control'] < 1 else 1}f}, p = {x['p']:.3f}, standardised gap {x['smd']:+.3f}".replace("-", "−"),
+                  v="Pass" if x["p"] > .05 else "Small gap") for x in E["balance"]]
+    rows += [dict(c="Lift after adjusting for sign-up date, city and past orders", r=f"{pct(E['adjusted']['lift'], 1, True)}, against {pct(eff['orders_per_user']['lift'], 1, True)} unadjusted", v="No change"),
+             dict(c="Lift shrinks over time (one test on each user's trend)", r=f"{s['diff']:.4f} orders per user per week, p {p(s['p'])}".replace("-", "−").replace("p <", "p < "), v="Confirmed")]
+    ui.table(rows, dict(c="Check", r="Free delivery and control", v="Result"))

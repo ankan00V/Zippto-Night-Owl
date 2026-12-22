@@ -39,7 +39,7 @@ if has("night"):
 clock = lambda h: f"{h % 12 or 12} {'AM' if h < 12 else 'PM'}"
 with top:
     sky.hero(dict(
-        who=f"Zippto Night Owl, {'week ' + str(w0) if w0 == w1 else f'weeks {w0} to {w1}'}", say=say, sub=sub, night=has("night"), day=has("day"),
+        who=f"Week{f' {w0}' if w0 == w1 else f's {w0} to {w1}'}", say=say, sub=sub, night=has("night"), day=has("day"),
         nightColor=ui.NIGHT_ON_SKY, dayColor=ui.DAY_ON_SKY,
         alt="Contribution margin per order by hour of day. " + " ".join(f"{p.capitalize()} average {inr(k.loc[p].margin, 2)}." for p in ("night", "day") if has(p)),
         rows=[dict(h=int(r.hr), m=float(r.margin), n=r.daypart == "night",
@@ -61,7 +61,7 @@ ui.html('<div class="kpis">' + "".join([
     tile("Repeat rate", pct(rep["all"]), lambda p: pct(rep[p])),
     tile("On time", pct(al.on_time), g("on_time", pct)),
 ]) + "</div>")
-ui.html('<p class="note">Repeat rate is the share of customers in this view with two or more orders. Night promises 15 minutes and day promises 10, so the on-time rates are not like for like.</p>')
+ui.html('<p class="note">Repeat rate is the share of customers in this view with two or more orders. Night promises 15 minutes and day promises 10, so do not compare their on-time rates directly.</p>')
 
 # ---- trend and drill-down ----
 METRIC = {"Orders": ("count(*)", lambda v: f"{int(v):,}"), "GMV": ("sum(gmv)", inr), "Margin per order": ("avg(margin)", lambda v: inr(v, 2)),
@@ -92,16 +92,28 @@ with right:
     # Clicks come from the browser, so only names that exist may reach a query
     if lvl_city and lvl_city not in (cities or ui.CITIES) or lvl_store and lvl_store not in set(ui.q("SELECT DISTINCT store_id AS s FROM orders").s):
         lvl_city = lvl_store = ss.d_city = ss.d_store = None
+    only = cities[0] if len(cities) == 1 else None  # one city picked in the filter: go straight to its stores
+    lvl_city = lvl_city or only
+
+    def go(city=None, store=None):  # runs before the page redraws, so a click costs one redraw
+        ss.d_city, ss.d_store = city, store
+
+    def picked(k, chart):
+        if chart:
+            pts = ss[k].selection.points
+            v = pts[0]["y"] if pts else None
+        else:
+            v = ss[k]
+        if v: go(lvl_city or v, v if lvl_city else None)
     where_now = "Margin per order by city" if not lvl_city else f"Margin per order, {lvl_city} stores" if not lvl_store else f"Store {lvl_store}, {lvl_city}"
     ui.h2(where_now)
     both = [p for p in ("Night", "Day") if has(p.lower())]
     part = both[0] if len(both) == 1 else st.segmented_control("Orders", both, key="d_part_" + "".join(both), label_visibility="collapsed", required=True, default=both[0])
     P = f"{W} AND daypart = '{part.lower()}'" + (f" AND city = '{lvl_city}'" if lvl_city else "") + (f" AND store_id = '{lvl_store}'" if lvl_store else "")
-    crumbs = st.columns([1, 1, 2])
-    if lvl_city and crumbs[0].button("All cities", width="stretch"):
-        ss.d_city = ss.d_store = None; st.rerun()
-    if lvl_store and crumbs[1].button(f"All {lvl_city} stores", width="stretch"):
-        ss.d_store = None; st.rerun()
+    if lvl_store or lvl_city and not only:
+        with st.container(horizontal=True, gap="medium"):
+            if not only: st.button("All cities", icon=":material/arrow_back:", type="tertiary", on_click=go)
+            if lvl_store: st.button(f"All {lvl_city} stores", icon=":material/arrow_back:", type="tertiary", on_click=go, args=(lvl_city,))
     col = NIGHT if part == "Night" else DAY
     if not lvl_store:
         dim = "store_id" if lvl_city else "city"
@@ -110,7 +122,7 @@ with right:
         if r.empty:
             st.info(f"No {part.lower()} orders match these filters.")
         else:
-            f = ui.fig(270 if len(r) < 6 else 320)
+            f = ui.fig(300)
             f.add_bar(y=r.x, x=r.margin, orientation="h", marker_color=col, width=.5, text=[inr(v, 1) for v in r.margin], textposition="outside",
                       textfont=dict(color=ui.INK, size=14), cliponaxis=False,
                       customdata=list(zip(r.orders, r.per_day, [inr(t) for t in r.total])),
@@ -119,13 +131,9 @@ with right:
             span = max(abs(r.margin.min()), abs(r.margin.max()), 1)
             f.update_xaxes(showgrid=False, showticklabels=False, range=[min(0, r.margin.min()) - .22 * span, max(0, r.margin.max()) + .22 * span])
             f.update_yaxes(showgrid=False, tickfont=dict(color=ui.INK, size=14), type="category")
-            ev = ui.show(f, f"drill_{lvl_city}_{part}", on_select="rerun", selection_mode="points")
-            pts = ev.selection.points if ev else []
-            if pts:
-                ss["d_store" if lvl_city else "d_city"] = pts[0]["y"]; st.rerun()
-            pick = st.selectbox("Open", sorted(r.x), index=None, placeholder="Select a bar, or choose a " + ("store" if lvl_city else "city") + " here", label_visibility="collapsed", key=f"pick_{lvl_city}_{part}")
-            if pick:
-                ss["d_store" if lvl_city else "d_city"] = pick; st.rerun()
+            kc, kp = f"drill_{lvl_city}_{part}", f"pick_{lvl_city}_{part}"
+            ui.show(f, kc, on_select=lambda: picked(kc, True), selection_mode="points")
+            st.selectbox("Open", sorted(r.x), index=None, placeholder="Select a bar, or choose a " + ("store" if lvl_city else "city") + " here", label_visibility="collapsed", key=kp, on_change=picked, args=(kp, False))
     else:
         r = q(f"SELECT order_date AS d, count(*) AS n, avg(margin)::DOUBLE AS margin, sum(margin)::DOUBLE AS total FROM orders WHERE {P} GROUP BY 1 ORDER BY 1")
         if r.empty:

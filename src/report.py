@@ -70,7 +70,7 @@ h1, h2 {font-family: Newsreader, serif; font-weight: 330; letter-spacing: -.035e
 h1 {font-size: 27pt; margin: 0} h2 {font-size: 25pt; margin: 0 0 10pt}
 h3 {font-size: 11pt; font-weight: 600; margin: 17pt 0 4pt; break-after: avoid}
 p {margin: 0 0 7pt; max-width: 74ch; text-wrap: pretty} li {text-wrap: pretty} .m, .cap {color: #5F6472} section {break-before: page}
-.banner {color: #fff; background: #0A1450 SKYB center/cover; padding: 14pt 16pt 15pt; margin: 0 0 10pt} .banner p {margin: 0 0 6pt; font-size: 9pt; color: #DCE4FF} .banner h1 {max-width: 62%}
+.banner {color: #fff; background: #0A1450 SKYB center/cover; padding: 14pt 16pt 15pt; margin: 0 0 10pt} .banner p {margin: 0 0 6pt; font-size: 9pt; color: #DCE4FF} .banner h1 {max-width: 62%} .last {display: flex; justify-content: space-between; gap: 10pt}
 .chart {color: #fff; background: #0A1450 SKYC center/100% 100%; padding: 14pt 0 0; margin: 0 0 3pt; position: relative} .chart h2 {margin: 0 16pt 4pt; max-width: 52%; font-size: 24pt} .chart p {margin: 0 16pt; max-width: 46%; color: #DCE4FF} .chart svg {display: block; margin-bottom: -1.5pt; position: relative; background: linear-gradient(transparent 92%, #fff 92%)}
 .two {display: grid; grid-template-columns: 1fr 1fr; gap: 18pt} .two > * {min-width: 0}
 table {border-collapse: collapse; width: 100%; margin: 5pt 0 10pt; font-size: 9.2pt; line-height: 1.38}
@@ -110,8 +110,7 @@ memo = f"""<div class="memo">
 <li>The data ends on 22 November and shows no change at Dussehra or Diwali. The data team should confirm it is complete.</li></ul>
 <h3>When to stop: orders per store per night, after 4 weeks</h3>
 {table(["City", "Keep three stores", "Go back to four", "Close"], [["Bengaluru", f"{math.ceil(P3['crossover'][BM]):.0f} or more", f"{b0['breakeven']:.0f} to {math.ceil(P3['crossover'][BM]) - 1:.0f}", f"Below {b0['breakeven']:.0f}"], ["Mumbai", f"{b0['breakeven']:.0f} or more", "No, four only about break even", f"Below {b0['breakeven']:.0f}"]])}
-<p>If Zippto pays discounts in full, close below {b2['breakeven']:.0f} in both cities and otherwise keep three.</p>
-{f'<p class="m">{links}</p>' if links else ''}
+<p class="last"><span>If Zippto pays discounts in full, close below {b2['breakeven']:.0f} in both cities and otherwise keep three.</span>{f'<a href="{LINKS["Live dashboard"]}">{LINKS["Live dashboard"].removeprefix("https://")}</a>' if LINKS else ''}</p>
 </div>"""
 
 dq = CSVS["dq_log"]

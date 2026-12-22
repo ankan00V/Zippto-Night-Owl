@@ -10,8 +10,10 @@
 |---|---|
 | CFO memo, 1 page | [docs/cfo_memo.pdf](docs/cfo_memo.pdf) |
 | Full report, 11 pages | [docs/zippto_night_owl_report.pdf](docs/zippto_night_owl_report.pdf) |
-| Live dashboard | Not deployed yet. [Run it locally](#run-it) in three commands |
+| Live dashboard | [zippto-nights.streamlit.app](https://zippto-nights.streamlit.app) |
 | Answers to the 12 questions | [outputs/answers.md](outputs/answers.md) |
+
+The dashboard runs on a free host that sleeps when nobody visits. If it shows a wake-up button, press it and wait about a minute.
 
 ## Where each part of the brief is
 
@@ -21,7 +23,7 @@
 | M2 Unit economics | 3, 7 and 8 | [sql/02_margin.sql](sql/02_margin.sql), [src/economics.py](src/economics.py) |
 | M3 Twelve questions | 4 and 11 | [sql/questions](sql/questions) |
 | M4 Experiment | 5 and 6 | [src/experiment.py](src/experiment.py) |
-| M5 Dashboard | | [streamlit_app.py](streamlit_app.py), [app](app) |
+| M5 Dashboard | [Live](https://zippto-nights.streamlit.app) | [streamlit_app.py](streamlit_app.py), [app](app) |
 | M6 CFO memo | 1 | [src/report.py](src/report.py) |
 | M7 AI judgment | 10 | [checks](checks), [tests](tests) |
 | Bonus: day orders, forecast, chat | 9 | [src/forecast.py](src/forecast.py), [src/ask.py](src/ask.py) |

@@ -16,12 +16,12 @@ ui.page("Ask the data", "Ask about orders, GMV, margin, on-time, refunds or repe
 SAMPLES = ["Which city has the worst margin per night order?", "Night orders by week for free delivery vs control", "On-time rate by hour", "Which store has the best margin at night?"]
 ss = st.session_state
 ss.setdefault("chat", []); ss.setdefault("calls", 0)
-cols = st.columns(2) * 2
 asked = None
-for c, s in zip(cols, SAMPLES):
-    if c.button(s, width="stretch"): asked = s
 with st.container():  # inside a container the box stays in the page, so the page opens at the top
-    asked = st.chat_input("Ask a question about the orders", max_chars=ask.MAX_CHARS) or asked
+    asked = st.chat_input("Ask a question about the orders", max_chars=ask.MAX_CHARS)
+with st.container(horizontal=True, gap="small", key="samples"):
+    for s in SAMPLES:
+        if st.button(s): asked = s
 
 
 @st.cache_resource
@@ -87,6 +87,7 @@ for i, (text, spec, unknown, how) in reversed(list(enumerate(ss.chat))):
             shut = spec.hours and set(spec.hours) <= {4, 5}
             st.write("No orders are placed between 4 AM and 6 AM." if shut else "No orders match that. Night orders only exist from week 9.")
             continue
+        drawn, t = False, None
         if not dims:
             st.markdown(fmt(d.value[0]) if unknown else f"### {fmt(d.value[0])}")
         else:
@@ -111,11 +112,16 @@ for i, (text, spec, unknown, how) in reversed(list(enumerate(ss.chat))):
                 f.update_yaxes(ticksuffix="%" if kind == "pct" else "")
                 if kind.startswith("inr"): ui.rupee_axis(f, d.value)
                 ui.show(f, f"ask{i}")
+                drawn = True
             t = d.copy()
             for x in dims: t[x] = [nice(x, v) for v in t[x]]
             t["value"] = [fmt(v) for v in d.value]
             if "orders" in t: t["orders"] = [f"{int(v):,}" for v in t.orders]
-            st.dataframe(t.rename(columns={**ask.DIMS, "value": name, "orders": "Orders"} if name != "Orders" else {**ask.DIMS, "value": name}), hide_index=True, height=min(38 + 35 * len(t), 280))
-        with st.expander("Query" + (" (question read by Claude)" if how == "Claude" else "")):
+            heads = {c: {**ask.DIMS, "value": name, "orders": "Orders"}.get(c, c) for c in t.columns if not (c == "orders" and name == "Orders")}
+            t = (t.to_dict("records"), heads, [c for c in heads if c not in dims])
+            if not drawn:
+                with st.container(height=360 if len(d) > 8 else "content", border=False): ui.table(*t)
+        with st.expander(("Numbers and query" if drawn else "Query") + (" (question read by Claude)" if how == "Claude" else "")):
+            if drawn: ui.table(*t)
             st.code(sql, language="sql")
 ui.html('<p class="note">The language step can only choose from a fixed list of measures and filters. It cannot write its own SQL or make up a figure. The line above each answer says exactly what was counted.</p>')

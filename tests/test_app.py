@@ -70,3 +70,39 @@ def test_made_up_drill_names_never_reach_a_query(state):
     for k, v in state.items(): at.session_state[k] = v
     at.run()
     assert not at.exception and at.session_state["d_city"] is None and at.session_state["d_store"] is None
+
+
+def test_one_city_in_the_filter_opens_its_stores():
+    at = run("overview").run()
+    at.multiselect(key="f_city").set_value(["Mumbai"]).run()
+    assert not at.exception and at.header[1].value == "Margin per order, Mumbai stores"
+    assert at.selectbox(key="pick_Mumbai_Night").options == ["SMUM00", "SMUM01", "SMUM02", "SMUM03"]
+
+
+def test_back_buttons_return_to_the_level_above():
+    at = run("overview").run()
+    at.selectbox(key="pick_None_Night").set_value("Hyderabad").run()
+    at.selectbox(key="pick_Hyderabad_Night").set_value("SHYD02").run()
+    next(b for b in at.button if b.label == "All Hyderabad stores").click().run()
+    assert at.header[1].value == "Margin per order, Hyderabad stores"
+    next(b for b in at.button if b.label == "All cities").click().run()
+    assert at.header[1].value == "Margin per order by city"
+
+
+def test_a_changed_file_is_read_again(monkeypatch):
+    """The host updates the code without a restart, so results must not be cached under their name alone."""
+    import ui
+    ui.results("forecast")
+    now = ui.stamp()
+    monkeypatch.setattr(ui, "stamp", lambda: now + 1)
+    calls = []
+    real = ui.json.loads
+    monkeypatch.setattr(ui.json, "loads", lambda s: calls.append(1) or real(s))
+    ui.results("forecast")
+    assert calls
+
+
+def test_strictest_count_still_beats_nights_as_they_ran():
+    """The Decision page says so in words, so it has to stay true for every way of counting."""
+    import json
+    assert all(b["three90"] > b["actual_bm"] for b in json.loads((ROOT / "outputs/economics.json").read_text())["bases"])

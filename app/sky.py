@@ -15,11 +15,10 @@ CSS = """
 canvas, svg {position: absolute; inset: 0; width: 100%; height: 100%; display: block} svg {pointer-events: none}
 .copy {position: absolute; left: 30px; top: 28px; z-index: 1; width: min(54%, 660px); color: #fff; pointer-events: none}
 .sky.dayonly .copy {width: min(60%, 700px)} .sky.dayonly::after {content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 12% 8%, rgba(14,42,170,.88) 25%, rgba(14,42,170,0) 100%)}
-p {margin: 0} .who {font-size: 15px; font-weight: 500; opacity: .86}
+p {margin: 0} .who {font-size: 15px; font-weight: 500; opacity: .86} @media (max-width: 999px) {.who::before {content: 'Zippto Night Owl. '}}
 .say {font-family: Newsreader, 'Iowan Old Style', Georgia, serif; font-weight: 320; font-size: clamp(38px, 4.5vw, 62px); line-height: .98; letter-spacing: -.042em; margin: 14px 0 14px -2px}
 .say span {display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.1em} .say i {display: block; font-style: normal}
-.who, .sub {animation: in .6s .6s both} @keyframes in {from {opacity: 0}} .sub {font-size: 16px; line-height: 1.42; color: #DCE4FF; max-width: 50ch}
-@media (prefers-reduced-motion: no-preference) {.say i {animation: up 1s cubic-bezier(.2,.8,.2,1) .45s both} .say span + span i {animation-delay: .54s}} @keyframes up {from {transform: translateY(105%)}}
+.sub {font-size: 16px; line-height: 1.42; color: #DCE4FF; max-width: 50ch}
 rect.b {transition: y .7s cubic-bezier(.2,.8,.2,1), height .7s cubic-bezier(.2,.8,.2,1)} rect.hit {fill: transparent; pointer-events: all}
 .tag {position: absolute; z-index: 1; background: #fff; color: #0B0B0F; padding: 5px 10px 6px; font-size: 15px; font-weight: 500; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums}
 .tag {transition: opacity .15s} .over .tag {opacity: 0} .tag b {font-weight: 600} .tip {position: absolute; z-index: 2; background: #0B0B0F; color: #fff; padding: 9px 12px; font-size: 14px; line-height: 1.45; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums} .tip b {font-size: 17px; font-weight: 600}
