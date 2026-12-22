@@ -1,4 +1,5 @@
 import os
+import threading
 from datetime import date
 import streamlit as st
 import ask
@@ -20,12 +21,24 @@ asked = None
 for c, s in zip(cols, SAMPLES):
     if c.button(s, width="stretch"): asked = s
 with st.container():  # inside a container the box stays in the page, so the page opens at the top
-    asked = st.chat_input("Ask a question about the orders") or asked
+    asked = st.chat_input("Ask a question about the orders", max_chars=ask.MAX_CHARS) or asked
 
 
 @st.cache_resource
 def used():
-    return {}  # date: Claude calls so far, shared by every visitor
+    return {}, threading.Lock()  # date: Claude calls so far, shared by every visitor
+
+
+def allowed():
+    """One more Claude call? A reload resets the count per visit, so the daily count is the real limit."""
+    calls, lock = used()
+    today = date.today().isoformat()
+    with lock:
+        if ss.calls >= LIMIT or calls.get(today, 0) >= DAILY:
+            return False
+        calls[today] = calls.get(today, 0) + 1
+    ss.calls += 1
+    return True
 
 
 def understand(text):
@@ -35,10 +48,7 @@ def understand(text):
     spec, unknown = ask.parse_rules(text)
     if spec and not unknown:
         return spec, [], "rules"
-    today = date.today().isoformat()
-    if KEY and ss.calls < LIMIT and used().get(today, 0) < DAILY:
-        ss.calls += 1
-        used()[today] = used().get(today, 0) + 1
+    if KEY and allowed():
         try:
             s = ask.parse_claude(text, KEY)
             return s, [], "Claude"

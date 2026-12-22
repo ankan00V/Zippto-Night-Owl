@@ -25,6 +25,8 @@ def con():
     c = duckdb.connect()
     c.execute(f"CREATE TABLE orders AS SELECT * FROM '{ROOT}/data/app/orders.parquet'")
     c.execute(f"CREATE TABLE users AS SELECT * FROM '{ROOT}/data/app/assigned_users.csv'")
+    c.execute("SET enable_external_access = false")  # queries can only read the two tables above
+    c.execute("SET lock_configuration = true")
     return c
 
 

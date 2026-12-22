@@ -89,7 +89,8 @@ with left:
 with right:
     ss = st.session_state
     lvl_city, lvl_store = ss.get("d_city"), ss.get("d_store")
-    if lvl_city and cities and lvl_city not in cities:
+    # Clicks come from the browser, so only names that exist may reach a query
+    if lvl_city and lvl_city not in (cities or ui.CITIES) or lvl_store and lvl_store not in set(ui.q("SELECT DISTINCT store_id AS s FROM orders").s):
         lvl_city = lvl_store = ss.d_city = ss.d_store = None
     where_now = "Margin per order by city" if not lvl_city else f"Margin per order, {lvl_city} stores" if not lvl_store else f"Store {lvl_store}, {lvl_city}"
     ui.h2(where_now)

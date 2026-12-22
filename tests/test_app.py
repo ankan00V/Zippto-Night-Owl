@@ -62,3 +62,11 @@ def test_simulator_reproduces_published_scenarios():
     assert three.total.sum() == pytest.approx(x["plan3"]["by_keep"][1]["margin"], abs=5)
     strict = ui.simulate(25, {"Bengaluru": 3, "Mumbai": 3}, .9, full_discount=True, refunds=True).total.sum()
     assert strict == pytest.approx(x["bases"][3]["three90"], abs=5)
+
+
+@pytest.mark.parametrize("state", [{"d_city": "x' OR 1=1 --"}, {"d_city": "Mumbai", "d_store": "x' OR 1=1 --"}])
+def test_made_up_drill_names_never_reach_a_query(state):
+    at = run("overview")
+    for k, v in state.items(): at.session_state[k] = v
+    at.run()
+    assert not at.exception and at.session_state["d_city"] is None and at.session_state["d_store"] is None
