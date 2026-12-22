@@ -1,0 +1,6 @@
+step,stage,rows_after,change
+1,Raw rows,340249,0
+2,Remove duplicate rows,336547,-3702
+3,Remove test orders,335647,-900
+4,Move refund rows to their order,325642,-10005
+5,Remove cancelled orders,316981,-8661

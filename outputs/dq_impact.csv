@@ -1,0 +1,6 @@
+if_left_unfixed,metric,correct,wrong
+City mapped without trimming spaces,"Bengaluru net GMV since launch, rupees",32123771.74,28901520.23
+Duplicates removed with SELECT DISTINCT,Duplicate rows removed,3702.0,1133.0
+Refund counted at its own timestamp,"Night refund rate, %",2.72,3.71
+Refunds joined on the raw order_id,Refunds matched to an order,10005.0,0.0
+UTC read as IST,Night orders since launch,29343.0,23837.0

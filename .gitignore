@@ -1,0 +1,16 @@
+# The raw dataset belongs to the organisers. Put it in data/raw to rebuild.
+data/raw/
+data/zippto.duckdb
+data/zippto.duckdb.wal
+
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+
+# Keys never belong in the repo
+.streamlit/secrets.toml
+.env
+
+# Working files from checks/experiment.py
+checks/tmp/

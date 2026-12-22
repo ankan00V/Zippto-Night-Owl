@@ -1,0 +1,9 @@
+id,issue,rows_affected,fix
+1,Duplicate order rows,3702,"Keep one row per order_id, after time and city are standardised"
+2,Duplicates that are not byte-identical (part of issue 1),2569,"Same order written by both systems, or with two city spellings. SELECT DISTINCT misses these"
+3,Timestamps in UTC (legacy_pos),102224,Add 5 h 30 min to get IST
+4,Non-standard city spelling,102359,"13 raw spellings mapped to 4 cities, including two with a trailing space"
+5,Test orders,917,"Remove. All belong to customer C_TEST_QA, all have GMV of 1 rupee"
+6,Refunds stored as negative rows,10128,Take out of the order count. Join back to the order by removing the -R suffix
+7,Refunds stamped 6 hours after their order,10128,"Use the time of the original order, so a refund lands in the right day or night bucket"
+8,Cancelled orders,8793,Remove. The questions cover delivered orders only
