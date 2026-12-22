@@ -1,0 +1,66 @@
+# Zippto Night Owl: are late-night orders making or losing money?
+
+**They lose money.** Each night order (midnight to 4 AM) loses ₹21.52, while each day order makes ₹97.17. Nights lost ₹6.32 lakh in their first eight weeks.
+
+**What to do:** end free night delivery, stop nights in Gurugram and Hyderabad, and run Bengaluru and Mumbai on three night stores each instead of four, as a 4-week trial. If 90% of orders stay, that earns ₹2.17 lakh over eight weeks. If no customer switches store, it earns ₹0.52 lakh.
+
+![The dashboard's opening view: margin per order by hour, with night hours below zero](docs/assets/dashboard.jpg)
+
+| Read | |
+|---|---|
+| CFO memo, 1 page | [docs/cfo_memo.pdf](docs/cfo_memo.pdf) |
+| Full report, 9 pages | [docs/zippto_night_owl_report.pdf](docs/zippto_night_owl_report.pdf) |
+| Live dashboard | Not deployed yet. [Run it locally](#run-it) in three commands |
+| Answers to the 12 questions | [outputs/answers.md](outputs/answers.md) |
+
+## Where each part of the brief is
+
+| Module | Report page | Code |
+|---|---|---|
+| M1 Data quality | 2 | [sql/01_clean.sql](sql/01_clean.sql), [sql/03_data_quality.sql](sql/03_data_quality.sql) |
+| M2 Unit economics | 3 | [sql/02_margin.sql](sql/02_margin.sql), [src/economics.py](src/economics.py) |
+| M3 Twelve questions | 4 and 5 | [sql/questions](sql/questions) |
+| M4 Experiment | 6 | [src/experiment.py](src/experiment.py) |
+| M5 Dashboard | | [streamlit_app.py](streamlit_app.py), [app](app) |
+| M6 CFO memo | 1 | [src/report.py](src/report.py) |
+| M7 AI judgment | 9 | [checks](checks), [tests](tests) |
+| Bonus: day orders, forecast, chat | 8 | [src/forecast.py](src/forecast.py), [src/ask.py](src/ask.py) |
+
+## How margin is computed
+
+```
+margin = 22% × (GMV − discount) + delivery fee − rider cost for that hour − packaging − night store cost
+```
+
+A night store costs ₹2,300 a night whatever it sells, so that cost is split across the orders the store delivered that night. Refunds do not reduce margin, because the cost sheet has no line for them. The report shows what happens if they should.
+
+## Run it
+
+**Dashboard only.** The cleaned order file it needs is in the repo.
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/streamlit run streamlit_app.py
+```
+
+**Everything, from the raw files.** Unzip the [competition dataset](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797833337810-zippto_night_owl_v1.1.zip) into `data/raw`, so that `data/raw/orders.csv` exists, then:
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python src/pipeline.py      # clean the data, compute margin, print the 12 answers
+.venv/bin/python src/experiment.py    # experiment statistics
+.venv/bin/python src/economics.py     # city and store scenarios
+.venv/bin/python src/forecast.py      # four-week forecast
+.venv/bin/python src/export_app.py    # files the dashboard and report read
+.venv/bin/python src/report.py        # the two PDFs (needs Chrome or Chromium)
+.venv/bin/pytest -q                   # data rules, dashboard pages, and report numbers against the queries
+```
+
+**Chat page.** It works without a key by matching words to measures and filters. With an `ANTHROPIC_API_KEY` in the environment or in Streamlit secrets, Claude reads the questions those rules cannot. Either way the query is built from a fixed list, never written by the model.
+
+## What is in the repo
+
+The raw files are not included, because they are the organisers' to share. `data/app/orders.parquet` holds the cleaned orders behind the dashboard. It has order and customer numbers, but no names or contact details.
+
+This project was built with AI help. Page 9 of the report says where it helped, how it was checked, and where it was wrong.

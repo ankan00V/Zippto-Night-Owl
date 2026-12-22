@@ -1,0 +1,38 @@
+# How this work was checked
+
+Nine separate AI agents checked this project in three rounds. None of them was a person, so shared blind spots are possible.
+
+## Round 1: rebuild it without seeing our answers
+
+| Script | What the agent was asked to do | Result |
+|---|---|---|
+| [twelve_questions.py](twelve_questions.py) | Answer the 12 questions from the raw files in pandas | All 12 match our SQL |
+| [experiment.py](experiment.py) | Reanalyse the experiment from the raw files | Same lift and conclusion. Its interval for the lift is 10.1% to 19.8% and ours is 10.0% to 19.7%, because it works on a log scale. It also found that the share of users who ordered before launch differs slightly between groups (86.8% and 85.8%) |
+| [business_case.py](business_case.py) | Attack the recommendation as a hostile finance reviewer | The arithmetic held. The plan changed, because four stores in Mumbai lose ₹6,086 and nobody had asked what three would earn |
+
+The scripts are the agents' own code, kept as they wrote it. Only file paths were changed. To run one, put the dataset in `data/raw`, install `requirements-dev.txt`, and run it from the repo root, for example `.venv/bin/python checks/twelve_questions.py`.
+
+## Round 2: read the finished report and use the dashboard
+
+One agent recomputed the numbers from the raw files. One tested the dashboard, comparing its headline figures with direct queries on 18 filter combinations. One read the report as a judge. The headline numbers matched. These problems were found and fixed:
+
+| Problem | Fix |
+|---|---|
+| The report said three stores beat four on every way of counting. That is false if fewer than 77% of orders stay | The report and the Decision page now show the crossover and the result if no order moves |
+| Two-store options scored higher in our own model and were not mentioned | They are on page 7, with the reason not to start there |
+| The chat dropped words such as "share" and "not" and answered a different question | Such words now change the query, get a refusal, or are named in a warning |
+| The memo's break-even used modelled demand but called it "today's" | It now uses actual orders |
+| A store's "covered its costs" count was wrong when one test group was selected | The count is only shown for all orders |
+| The refund row in the data quality table mixed counts before and after removing duplicates | Both now count raw rows |
+
+## Round 3: check those fixes
+
+One agent recomputed the memo and report again, one tried to break the chat with more than 120 questions, and one opened the repo as a stranger would. They found more:
+
+| Problem | Fix |
+|---|---|
+| The "as run" column in the stricter accounting table covered four cities under a title that named two | It now covers Bengaluru and Mumbai only |
+| The memo closed two cities before Finance had confirmed the saving, although that decision depends on it most | Both store decisions now wait for Finance, and the memo gives the threshold: ₹1,324 of the ₹2,300 must stop |
+| The stop rule would have kept three stores in Bengaluru even if no order had moved | Each city now has its own line, set where three stores stop beating four |
+| The plan simulator compared a plan on strict accounting with a loss on the cost sheet's accounting | Both sides now use the same accounting |
+| The chat still gave confident answers to a different question, for example "How much does Mumbai lose at night?" returned all four cities | The rules were rewritten. The questions that broke it are now tests, each compared with its own direct query: [tests/test_ask_review.py](../tests/test_ask_review.py) |
