@@ -1,0 +1,84 @@
+import numpy as np
+import streamlit as st
+import ui
+from ui import CONTROL, FREE, inr, pct, q, sql_list
+
+E = ui.results("experiment")
+eff = {e["key"]: e for e in E["effects"]}
+ui.page("Free delivery bought early orders, not a lasting habit",
+        f"Half the users got night delivery free and half paid ₹25. Across all four cities, over eight weeks, the free group ordered {eff['orders_per_user']['lift']:.1f}% more at night. "
+        "The gap closed week by week, and by week 16 it was too small to measure.")
+cities = st.columns([1, 2])[0].multiselect("City", ui.CITIES, placeholder="All cities", key="x_city")
+cw = f"WHERE city IN ({sql_list(cities)})" if cities else ""
+aw = f"AND city IN ({sql_list(cities)})" if cities else ""
+users = q(f"SELECT experiment_group AS g, sum(users)::DOUBLE AS n FROM users {cw} GROUP BY 1").set_index("g").n
+
+
+def lift(d, by):
+    """d has per-user sums already collapsed to group totals: s = sum x, s2 = sum x^2. Users with no orders count as zero."""
+    out = []
+    for w, r in d.groupby(by):
+        r = r.set_index("g")
+        m = {g: r.s[g] / users[g] for g in users.index}
+        v = {g: (r.s2[g] / users[g] - m[g] ** 2) / (users[g] - 1) for g in users.index}
+        ratio = m["free_delivery"] / m["control"]
+        se = np.sqrt(v["free_delivery"] / m["control"] ** 2 + ratio ** 2 * v["control"] / m["control"] ** 2)
+        out.append((w, m["free_delivery"], m["control"], 100 * (ratio - 1), 100 * (ratio - 1 - 1.96 * se), 100 * (ratio - 1 + 1.96 * se)))
+    return out
+
+
+wk = lift(q(f"""SELECT week, g, sum(k)::DOUBLE AS s, sum(k*k)::DOUBLE AS s2 FROM (SELECT week, experiment_group AS g, customer_no, count(*) AS k
+        FROM orders WHERE daypart='night' {aw} GROUP BY ALL) GROUP BY ALL"""), "week")
+tot = lift(q(f"""SELECT 1 AS x, g, sum(k)::DOUBLE AS s, sum(k*k)::DOUBLE AS s2 FROM (SELECT experiment_group AS g, customer_no, count(*) AS k
+        FROM orders WHERE daypart='night' {aw} GROUP BY ALL) GROUP BY ALL"""), "x")[0]
+
+a, b = st.columns([1.35, 1], gap="large")
+with a:
+    ui.h2("Extra night orders from free delivery, by week", "Lift in night orders per assigned user, with 95% intervals. Zero means both groups order equally often.")
+    f = ui.fig(350)
+    x, y = [w[0] for w in wk], [w[3] for w in wk]
+    f.add_scatter(x=x, y=y, mode="lines+markers", line=dict(color=FREE, width=2), marker=dict(size=11, color=FREE, line=dict(color="#fff", width=2)),
+                  error_y=dict(type="data", symmetric=False, array=[w[5] - w[3] for w in wk], arrayminus=[w[3] - w[4] for w in wk], color=FREE, thickness=1.5, width=0),
+                  customdata=[[pct(w[3], 1, True), pct(w[4], 1, True), pct(w[5], 1, True), w[1], w[2]] for w in wk],
+                  hovertemplate="Week %{x}<br><b>%{customdata[0]}</b> lift, 95% interval %{customdata[1]} to %{customdata[2]}<br>Free %{customdata[3]:.4f} and control %{customdata[4]:.4f} orders per user<extra></extra>")
+    f.add_hline(y=0, line_color=ui.INK, line_width=1)
+    f.add_hline(y=tot[3], line=dict(color=ui.MUTED, width=1.5, dash="6px,4px"))
+    f.add_annotation(x=1, xref="paper", y=tot[3], text=f"8-week average {pct(tot[3], 1, True)}", showarrow=False, yshift=11, xanchor="right")
+    for i in (0, -1):
+        f.add_annotation(x=x[i], y=y[i], text=f"<b>{pct(y[i], 0, True)}</b>", showarrow=False, xshift=30 if i == 0 else -20, yshift=8 if i == 0 else -15, font=dict(color=ui.INK, size=16))
+    f.update_xaxes(dtick=1, title_text="Week", range=[8.6, 16.4]); f.update_yaxes(ticksuffix="%")
+    ui.show(f, "lift")
+with b:
+    ui.h2("Users who have ordered at night", "Cumulative share of assigned users. Free delivery brought people in sooner. The control group caught up.")
+    c = q(f"""SELECT g, w AS week, count(*) AS n FROM (SELECT experiment_group AS g, customer_no, min(week) AS w FROM orders
+              WHERE daypart='night' {aw} GROUP BY ALL) GROUP BY ALL ORDER BY w""")
+    ui.key(("Free delivery", FREE), ("Control", CONTROL))
+    f = ui.fig(320, hovermode="x unified")
+    for g, col in (("free_delivery", FREE), ("control", CONTROL)):
+        s = c[c.g == g]
+        f.add_scatter(x=s.week, y=100 * s.n.cumsum() / users[g], mode="lines+markers", name=ui.GROUPS[g], line=dict(color=col, width=2),
+                      marker=dict(size=8, color=col, line=dict(color="#fff", width=2)), hovertemplate="%{y:.1f}%")
+    f.update_yaxes(ticksuffix="%", rangemode="tozero"); f.update_xaxes(dtick=1, title_text="Week")
+    ui.show(f, "conv")
+
+ui.h2("What changed and what did not", "All four cities, week 9 to 16. Intervals treat each user as one unit, because one user's orders are not independent. "
+      "The last column corrects for testing seven secondary measures at once.")
+F = {"orders_per_user": lambda v: f"{v:.3f}", "conversion": lambda v: pct(100 * v), "frequency": lambda v: f"{v:.2f}", "day_orders": lambda v: f"{v:.3f}"}
+def p(v): return "n/a" if v is None else "<0.001" if v < .001 else f"{v:.3f}"
+ui.table([dict(m=e["metric"], f=F.get(e["key"], lambda v: inr(v, 2))(e["free"]), c=F.get(e["key"], lambda v: inr(v, 2))(e["control"]),
+               l=pct(e["lift"], 1, True), i=f"{pct(e['lift_lo'], 1, True)} to {pct(e['lift_hi'], 1, True)}", p=p(e.get("p_holm", e["p"])))
+          for e in E["effects"]],
+         dict(m="Measure", f="Free delivery", c="Control", l="Change", i="95% interval", p="p-value"), num=("f", "c", "l", "i", "p"))
+m = eff["night_margin_user"]
+ui.html(f'<p class="verdict">The waiver costs more than it brings in. The free group earned {inr(-m["diff"], 2)} less night margin per assigned user, before store costs. '
+        f'Lift would have to reach {E["breakeven_lift"]:.0f}% to pay for itself, and even launch week reached only {E["weekly"][0]["lift"]:.0f}%.</p>')
+
+ui.h2("Was it a fair test?")
+s = E["novelty_slope"]
+rows = [dict(c="Group sizes match a 50/50 split", r=f"{E['users']['free']:,} and {E['users']['control']:,}, p = {E['srm_p']:.2f}", v="Pass"),
+        dict(c="Same city mix", r=f"p = {E['city_p']:.2f}", v="Pass")]
+rows += [dict(c=x["metric"], r=f"{x['free']:,.{3 if x['free'] < 1 else 1}f} and {x['control']:,.{3 if x['control'] < 1 else 1}f}, p = {x['p']:.3f}, standardised gap {x['smd']:+.3f}".replace("-", "−"),
+              v="Pass" if x["p"] > .05 else "Small gap") for x in E["balance"]]
+rows += [dict(c="Lift after adjusting for sign-up date, city and past orders", r=f"{pct(E['adjusted']['lift'], 1, True)}, against {pct(eff['orders_per_user']['lift'], 1, True)} unadjusted", v="No change"),
+         dict(c="Lift shrinks over time (one test on each user's trend)", r=f"{s['diff']:.4f} orders per user per week, p {p(s['p'])}".replace("-", "−").replace("p <", "p < "), v="Confirmed")]
+ui.table(rows, dict(c="Check", r="Free delivery and control", v="Result"))

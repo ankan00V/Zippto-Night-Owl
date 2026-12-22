@@ -1,0 +1,111 @@
+import os
+from datetime import date
+import streamlit as st
+import ask
+import ui
+
+try:
+    KEY = st.secrets.get("ANTHROPIC_API_KEY")
+except Exception:
+    KEY = None
+KEY = KEY or os.environ.get("ANTHROPIC_API_KEY")
+LIMIT, DAILY = 15, 200  # Claude calls per visit and per day for everyone, because the app is public
+ui.page("Ask the data", "Ask about orders, GMV, margin, on-time, refunds or repeat rate, by city, store, hour, week or test group. "
+        "Every answer comes from a query on the cleaned orders, and you can read the query.")
+SAMPLES = ["Which city has the worst margin per night order?", "Night orders by week for free delivery vs control", "On-time rate by hour", "Which store has the best margin at night?"]
+ss = st.session_state
+ss.setdefault("chat", []); ss.setdefault("calls", 0)
+cols = st.columns(2) * 2
+asked = None
+for c, s in zip(cols, SAMPLES):
+    if c.button(s, width="stretch"): asked = s
+with st.container():  # inside a container the box stays in the page, so the page opens at the top
+    asked = st.chat_input("Ask a question about the orders") or asked
+
+
+@st.cache_resource
+def used():
+    return {}  # date: Claude calls so far, shared by every visitor
+
+
+def understand(text):
+    no = ask.refusal(text)
+    if no and not (no[1] and KEY):
+        return None, no[0], "rules"
+    spec, unknown = ask.parse_rules(text)
+    if spec and not unknown:
+        return spec, [], "rules"
+    today = date.today().isoformat()
+    if KEY and ss.calls < LIMIT and used().get(today, 0) < DAILY:
+        ss.calls += 1
+        used()[today] = used().get(today, 0) + 1
+        try:
+            s = ask.parse_claude(text, KEY)
+            return s, [], "Claude"
+        except Exception:
+            pass  # fall back to the rules result below
+    return spec, no[0] if no else unknown, "rules"
+
+
+if not ss.chat and not asked:
+    asked = SAMPLES[0]  # open with a worked example
+if asked:
+    ss.chat.append((asked, *understand(asked)))
+FMT = {"int": lambda v: f"{int(v):,}", "inr0": ui.inr, "inr2": lambda v: ui.inr(v, 2), "pct": lambda v: ui.pct(v, 2), "num": lambda v: f"{v:,.2f}" if v < 100 else f"{v:,.0f}", "min": lambda v: f"{v:.1f} minutes"}
+nice = lambda d, v: ("No code" if v is None or v != v else ui.GROUPS.get(v, v) if d == "experiment_group" else f"{int(v):02d}:00" if d == "hr" else f"Week {int(v)}" if d == "week" else str(v).capitalize() if d == "daypart" else ("Since launch" if v else "Before launch") if d == "since_launch" else v)
+
+for i, (text, spec, unknown, how) in reversed(list(enumerate(ss.chat))):
+    with st.chat_message("user", avatar=":material/person:"):
+        st.write(text)
+    with st.chat_message("assistant", avatar=":material/bedtime:"):
+        if spec is None:
+            why = unknown if isinstance(unknown, str) else f"I did not understand: {', '.join(unknown)}." if unknown else "I need a measure to look up."
+            st.write(why)
+            if not isinstance(unknown, str):
+                st.write("Name a measure such as orders, GMV, margin, on-time, refund rate or repeat rate, then a city, week or hour if you want one.")
+            continue
+        sql = ask.to_sql(spec)
+        d = ui.q(sql)
+        name, _, kind = ask.METRICS[spec.metric]
+        if spec.per_date: name += " per night" if spec.daypart == "night" else " per day"
+        fmt, dims = (lambda v: f"{v:,.1f}") if spec.per_date and kind == "int" else FMT[kind], list(dict.fromkeys(spec.group_by))[:2]
+        if unknown:
+            st.warning(f"I could not use this part: {', '.join(unknown)}. So this may not be what you asked. It shows only {ask.describe(spec)}.", icon=":material/help:")
+        else:
+            st.caption(f"Showing {ask.describe(spec)}.")
+        if d.empty or d.value.isna().all() or not d.value.any():
+            shut = spec.hours and set(spec.hours) <= {4, 5}
+            st.write("No orders are placed between 4 AM and 6 AM." if shut else "No orders match that. Night orders only exist from week 9.")
+            continue
+        if not dims:
+            st.markdown(fmt(d.value[0]) if unknown else f"### {fmt(d.value[0])}")
+        else:
+            hi, lo = d.loc[d.value.idxmax()], d.loc[d.value.idxmin()]
+            lab = lambda r: ", ".join(str(nice(x, r[x])) for x in dims)
+            st.markdown(f"Highest: **{lab(hi)}** at {fmt(hi.value)}. Lowest: **{lab(lo)}** at {fmt(lo.value)}.")
+            x, ordered = dims[0], dims[0] in ("week", "hr")
+            second = dims[1] if len(dims) == 2 else None
+            pal = {"night": ui.NIGHT, "day": ui.DAY, "free_delivery": ui.FREE, "control": ui.CONTROL}
+            if second is None or d[second].isin(pal).all():
+                f = ui.fig(300)
+                parts = [(None, d)] if second is None else list(d.groupby(second))
+                if second: ui.key(*[(nice(second, g), pal[g]) for g, _ in parts])
+                for g, s in parts:
+                    col = pal.get(g, ui.NIGHT)
+                    kw = dict(x=[nice(x, v) for v in s[x]], y=s.value, customdata=[fmt(v) for v in s.value], hovertemplate="%{x}<br><b>%{customdata}</b><extra></extra>")
+                    if ordered:
+                        f.add_scatter(mode="lines+markers", line=dict(color=col, width=2), marker=dict(size=8, color=col), **kw)
+                        f.update_yaxes(rangemode="tozero")
+                    else:
+                        f.add_bar(marker_color=col, width=.3 if second is None else None, **kw)
+                f.update_yaxes(ticksuffix="%" if kind == "pct" else "")
+                if kind.startswith("inr"): ui.rupee_axis(f, d.value)
+                ui.show(f, f"ask{i}")
+            t = d.copy()
+            for x in dims: t[x] = [nice(x, v) for v in t[x]]
+            t["value"] = [fmt(v) for v in d.value]
+            if "orders" in t: t["orders"] = [f"{int(v):,}" for v in t.orders]
+            st.dataframe(t.rename(columns={**ask.DIMS, "value": name, "orders": "Orders"} if name != "Orders" else {**ask.DIMS, "value": name}), hide_index=True, height=min(38 + 35 * len(t), 280))
+        with st.expander("Query" + (" (question read by Claude)" if how == "Claude" else "")):
+            st.code(sql, language="sql")
+ui.html('<p class="note">The language step can only choose from a fixed list of measures and filters. It cannot write its own SQL or make up a figure. The line above each answer says exactly what was counted.</p>')

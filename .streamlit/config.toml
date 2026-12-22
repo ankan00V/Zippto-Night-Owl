@@ -1,0 +1,20 @@
+[theme]
+base = "light"
+primaryColor = "#1B48E8"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F5F8"
+textColor = "#0B0B0F"
+borderColor = "#E3E5EA"
+font = "Inter Tight:https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..700&display=swap, Helvetica Neue, sans-serif"
+headingFont = "Newsreader:https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,200..500&display=swap, Iowan Old Style, Georgia, serif"
+baseFontSize = 16
+baseRadius = "0px"
+
+[browser]
+gatherUsageStats = false
+
+[runner]
+magicEnabled = false
+
+[client]
+toolbarMode = "viewer"

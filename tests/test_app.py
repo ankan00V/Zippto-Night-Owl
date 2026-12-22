@@ -1,0 +1,64 @@
+"""Every page renders, filters change the numbers, and the filtered numbers match direct SQL."""
+import re
+import sys
+from pathlib import Path
+import duckdb
+import pytest
+from streamlit.testing.v1 import AppTest
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "app"), str(ROOT / "src")]
+PAGES = ["overview", "experiment_page", "decision", "forecast_page", "ask_page", "answers", "quality"]
+
+
+def run(page):
+    return AppTest.from_file(str(ROOT / f"app/{page}.py"), default_timeout=60)
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_page_renders(page):
+    assert not run(page).run().exception
+
+
+def orders_shown(at):
+    body = " ".join(str(getattr(h, "body", "") or getattr(h.proto, "body", "")) for h in at.get("html"))
+    return int(re.search(r'Delivered orders</div><div class="v">([\d,]+)', body)[1].replace(",", ""))
+
+
+@pytest.mark.parametrize("city,band,weeks,group", [
+    ([], [], (9, 16), "Both groups"), (["Mumbai"], [], (9, 16), "Both groups"), ([], ["00-04 Night"], (9, 12), "Control"),
+    (["Gurugram", "Hyderabad"], ["16-22 Evening", "22-24 Late"], (1, 16), "Free delivery")])
+def test_filters_match_sql(city, band, weeks, group):
+    at = run("overview").run()
+    at.multiselect(key="f_city").set_value(city); at.multiselect(key="f_band").set_value(band)
+    at.slider(key="f_week").set_value(weeks); at.selectbox(key="f_group").set_value(group); at.run()
+    assert not at.exception
+    w = [f"week BETWEEN {weeks[0]} AND {weeks[1]}"]
+    if city: w.append("city IN (" + ",".join(f"'{c}'" for c in city) + ")")
+    if band: w.append("hour_band IN (" + ",".join(f"'{b}'" for b in band) + ")")
+    if group != "Both groups": w.append("experiment_group = '" + {"Control": "control", "Free delivery": "free_delivery"}[group] + "'")
+    want = duckdb.connect().execute(f"SELECT count(*) FROM '{ROOT}/data/app/orders.parquet' WHERE " + " AND ".join(w)).fetchall()[0][0]
+    assert orders_shown(at) == want
+
+
+def test_impossible_filter_explains_itself():
+    at = run("overview").run()
+    at.multiselect(key="f_band").set_value(["00-04 Night"]); at.slider(key="f_week").set_value((1, 8)); at.run()
+    assert not at.exception and "week 9" in at.info[0].value
+
+
+def test_drill_down_city_to_store_to_orders():
+    at = run("overview").run()
+    at.selectbox(key="pick_None_Night").set_value("Hyderabad").run()
+    at.selectbox(key="pick_Hyderabad_Night").set_value("SHYD02").run()
+    assert not at.exception and at.header[1].value == "Store SHYD02, Hyderabad" and len(at.dataframe[0].value) == 1240
+
+
+def test_simulator_reproduces_published_scenarios():
+    import json, ui
+    x = json.loads((ROOT / "outputs/economics.json").read_text())
+    four = ui.simulate(25, {"Bengaluru": 4, "Mumbai": 4}).total.sum()
+    assert four == pytest.approx(x["scenarios"][2]["margin"], abs=5)
+    three = ui.simulate(25, {"Bengaluru": 3, "Mumbai": 3}, .9)
+    assert three.total.sum() == pytest.approx(x["plan3"]["by_keep"][1]["margin"], abs=5)
+    strict = ui.simulate(25, {"Bengaluru": 3, "Mumbai": 3}, .9, full_discount=True, refunds=True).total.sum()
+    assert strict == pytest.approx(x["bases"][3]["three90"], abs=5)
