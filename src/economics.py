@@ -84,6 +84,8 @@ def main():
     res["plan3"]["crossover"] = {c: (1 - NIGHTS * STORE_COST / pre([c])) * by[c]["orders"] / (3 * NIGHTS) for c in BM}
     # Closing a city pays only if this much of the nightly store cost really stops.
     res["plan3"]["saving_needed_gh"] = pre(GH) / (len(GH) * 4 * NIGHTS)
+    # The plan closes ten stores. It breaks even when this much of each store's nightly cost stops.
+    res["plan3"]["saving_needed_plan"] = STORE_COST - plan(BM, 3, .9) / (10 * NIGHTS)
     be_orders = res["plan3"]["breakeven_keep"] / 100 * sum(by[c]["orders"] for c in BM)
     res["plan3"].update(breakeven_orders=be_orders, breakeven_pct_of_actual=100 * be_orders / sum(n_act[c] for c in BM))
     bm_o = sum(by[c]["orders"] for c in BM)

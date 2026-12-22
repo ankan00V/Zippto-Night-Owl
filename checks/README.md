@@ -1,6 +1,6 @@
 # How this work was checked
 
-Nine separate AI agents checked this project in three rounds. None of them was a person, so shared blind spots are possible.
+Eleven separate AI agents checked this project in four rounds. None of them was a person, so shared blind spots are possible.
 
 ## Round 1: rebuild it without seeing our answers
 
@@ -32,7 +32,18 @@ One agent recomputed the memo and report again, one tried to break the chat with
 | Problem | Fix |
 |---|---|
 | The "as run" column in the stricter accounting table covered four cities under a title that named two | It now covers Bengaluru and Mumbai only |
-| The memo closed two cities before Finance had confirmed the saving, although that decision depends on it most | Both store decisions now wait for Finance, and the memo gives the threshold: ₹1,324 of the ₹2,300 must stop |
-| The stop rule would have kept three stores in Bengaluru even if no order had moved | Each city now has its own line, set where three stores stop beating four |
+| The memo closed two cities before Finance had confirmed the saving, although that decision depends on it most | Both store decisions now wait for Finance, and the memo says how much of the ₹2,300 must stop |
+| The stop rule would have kept three stores in Bengaluru even if no order had moved | Each city now has its own line: in Bengaluru where three stores stop beating four, in Mumbai where three stores stop covering their cost |
 | The plan simulator compared a plan on strict accounting with a loss on the cost sheet's accounting | Both sides now use the same accounting |
 | The chat still gave confident answers to a different question, for example "How much does Mumbai lose at night?" returned all four cities | The rules were rewritten. The questions that broke it are now tests, each compared with its own direct query: [tests/test_ask_review.py](../tests/test_ask_review.py) |
+
+## Round 4: attack the fixed version
+
+One agent recomputed the memo and page 7 again. One asked the chat 258 new questions, each with its own query for the right answer.
+
+| Problem | Fix |
+|---|---|
+| The Bengaluru stop rule was wrong if Zippto pays discounts in full. It said to go back to four stores, which lose money on that accounting | One line of 43 orders for both cities in that case |
+| "Two stores each would need 36 orders" was true for Hyderabad only | The memo now gives what two stores would earn or lose |
+| The memo said how much of the store cost must stop for the closures to pay, but not for the whole plan | It now gives both: ₹1,324 and ₹1,913 |
+| 53 of the 258 chat questions got a confident answer to a different question, such as an average for "the biggest order at night" | The causes were fixed, and the questions are now in [tests/test_ask_review.py](../tests/test_ask_review.py) |

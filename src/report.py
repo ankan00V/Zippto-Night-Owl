@@ -3,6 +3,7 @@ import base64
 import csv
 import html as H
 import json
+import math
 import shutil
 import subprocess
 import tempfile
@@ -87,7 +88,7 @@ memo = f"""<div class="memo">
 <h1>Nights lose money. Close them in two cities, and run fewer stores in the other two.</h1></div>
 <h3>Decision</h3>
 <ol><li><b>End free night delivery now.</b> Every customer pays the ₹25 night fee.</li>
-<li><b>Stop nights in Gurugram and Hyderabad.</b> Even with the fee, their four stores each would lose {lakh(gh['loss_with_fee'])} every 8 weeks. Two stores each would need {min(OPT[GH, 2]['breakeven_load'].values()):.0f} orders on an average night to break even. The most any store there has had, on any night, is {max(busiest['Gurugram'], busiest['Hyderabad'])}.</li>
+<li><b>Stop nights in Gurugram and Hyderabad.</b> Even with the fee, their four stores each would lose {lakh(gh['loss_with_fee'])} every 8 weeks. Two stores each would lose {lakh(-OPT[GH, 2]['none_move'])} if no order moved, and earn only {lakh(OPT[GH, 2]['all_move'])} if all did. Look again if the trial shows orders move.</li>
 <li><b>Try three night stores each in Bengaluru and Mumbai, not four.</b> Run it for 4 weeks.</li></ol>
 <p>The first can start today. The other two should wait until Finance confirms the first two risks below.</p>
 <p>Nights lost {lakh(-F['actual_total'])} in 8 weeks. If 90% of orders stay, our assumption, this plan earns {lakh(keep[.9]['margin'])}. Four stores each would earn {lakh(o4['all_move'])}. If no customer switches store, three earn {lakh(o3['none_move'])}. So going from four to three risks about ₹{round(o4['all_move'] - o3['none_move'], -3):,.0f} to gain up to {lakh(o3['all_move'] - o4['all_move'])}.</p>
@@ -99,10 +100,10 @@ memo = f"""<div class="memo">
 <p><b>3. The night habit is real, but it stays at night.</b> Growth is right that {ans[8]['rows'][0]['night_repeat_rate_pct']:.0f}% of night customers came back at night. But they did not start ordering more by day ({neg(f"{halo['diff']:.2f}")} orders each over 8 weeks against other customers, 95% interval {neg(f"{halo['lo']:.2f}")} to {neg(f"{halo['hi']:.2f}")}).</p>
 <h3>Risks</h3>
 <ul><li><b>The cost sheet is generous.</b> It charges us only 22% of each promo discount and ignores refunds. If Zippto pays discounts in full, the plan still earns {lakh(b2['three90'])}. If refunded orders are also a total loss, it loses {lakh(-b3['three90'])}, and we should not run it.</li>
-<li><b>The saving may be smaller.</b> We assume the whole ₹2,300 stops when a store closes. Closing Gurugram and Hyderabad pays only if at least ₹{P3['saving_needed_gh']:,.0f} of it does. The rest could be staff and rent we must pay anyway.</li>
+<li><b>The saving may be smaller.</b> We assume the whole ₹2,300 stops when a store closes, but some may be staff and rent. Closing the two cities pays only if at least ₹{P3['saving_needed_gh']:,.0f} of it stops. The whole plan needs ₹{P3['saving_needed_plan']:,.0f}.</li>
 <li><b>Customers may react worse than we expect.</b> We have never closed a night store or taken a free perk away. The plan loses money if orders in the two cities fall below {P3['breakeven_pct_of_actual']:.0f}% of today's.</li>
 <li><b>The data stops on 22 November</b> and looks too steady. Orders did not move on Dussehra or Diwali. The data team should confirm the extract and add the weeks since.</li></ul>
-<p><b>When to stop.</b> After 4 weeks, look at orders per store per night. <b>Bengaluru:</b> at {P3['crossover'][BM]:.0f} or more, keep three stores. Below that, orders are not moving, so go back to four. Below {b0['breakeven']:.0f}, close. <b>Mumbai:</b> at {b0['breakeven']:.0f} or more, keep three. Below that, close, because four stores lose money there too. If Zippto pays discounts in full, use {b2['breakeven']:.0f} as the closing line in both cities.</p>
+<p><b>When to stop.</b> After 4 weeks, look at orders per store per night. <b>Bengaluru:</b> at {math.ceil(P3['crossover'][BM]):.0f} or more, keep three stores. Below that, go back to four. Below {b0['breakeven']:.0f}, close. <b>Mumbai:</b> at {b0['breakeven']:.0f} or more, keep three. Below that, close. If Zippto pays discounts in full, close below {b2['breakeven']:.0f} in both cities and otherwise keep three. Within 2 orders of a line, run 4 more weeks.</p>
 {f'<p class="m">{links}</p>' if links else ''}
 </div>"""
 
@@ -184,7 +185,7 @@ plan = f"""<section class="tight"><h2>What to do, and how sure we are</h2>
 <h3>How many night stores should stay open?</h3>
 {table(["Night stores in each city", "If no order moves", "If 90% stay", "If all move", "Orders per store at 90%"], [[f"{' and '.join(o['cities'])}, {o['stores']}", lakh(o['none_move']), lakh(o['keep90']) if o['keep90'] is not None else "", lakh(o['all_move']) if o['stores'] < 4 else "", " and ".join(f"{v:.0f}" for v in o['load90'].values()) if o['load90'] else ""] for o in F['options']], (1, 2, 3, 4))}
 <p><b>Three, not four, in Bengaluru and Mumbai.</b> Three stores earn more as long as at least {P3['beats_four_above']:.0f}% of orders stay. <b>Not two yet.</b> Two or one could earn more, but only if stores can handle it. At 90%, two stores in Bengaluru would each average {OPT[BM, 2]['load90']['Bengaluru']:.0f} orders a night, and the busiest night any store has had is {max(busiest.values())}. If three hold up, two is the next test.</p>
-<p><b>None in Gurugram and Hyderabad.</b> Three stores each lose money even if every order moves. Two earn at most {lakh(OPT[GH, 2]['all_move'])}, and at 90% each would average {OPT[GH, 2]['load90']['Gurugram']:.0f} orders a night. The most any store there has had is {max(busiest['Gurugram'], busiest['Hyderabad'])}. One store each looks good on paper, but only at more than twice that. If the trial shows that orders do move, that is worth testing.</p>
+<p><b>None in Gurugram and Hyderabad.</b> Three stores each lose money even if every order moves. Two would earn {lakh(OPT[GH, 2]['keep90'])} at 90%, but lose {lakh(-OPT[GH, 2]['none_move'])} if no order moves. That is a poor bet until the trial shows that orders move. If they do, two stores or one is worth testing. With four open, the most any store there has had in a night is {max(busiest['Gurugram'], busiest['Hyderabad'])}, so its limit is unknown.</p>
 <h3>Bengaluru and Mumbai under stricter accounting</h3>
 {table(["Accounting", "As run, half free", "Four stores, all pay", "Three, no order moves", "Three, 90% stay", "Break-even orders"], [[SHORT[b['basis']], lakh(b['actual_bm']), lakh(b['four']), lakh(b['three75']), lakh(b['three90']), f"{b['breakeven']:.0f}"] for b in B], (1, 2, 3, 4, 5))}
 <p><b>Will orders move?</b> Probably. A customer's next night order comes from the same store {F['same_store_pct']:.0f}% of the time, which is what chance gives with four stores. Busy stores also keep up: {F['load'][-1]['on_time']:.1f}% on time with 50 or more orders, {F['load'][0]['on_time']:.1f}% with under 25.</p>
@@ -203,25 +204,26 @@ bonus = f"""<section><h2>Bonus: day orders, a four-week forecast, and a chat ove
 <p>The dashboard has a chat page. A question is turned into a fixed set of measures and filters, and those become a query you can read. The chat cannot write its own SQL or invent a number. A line above each answer says exactly what was counted. It names words it could not use, and turns down questions about causes or the future.</p>
 {table(["You type", "It runs"], [[q, f"<code>{H.escape(ask_sql(q))}</code>"] for q in ("night margin per order by city", "on time % in Mumbai at night by week")])}</section>"""
 
-ai = f"""<section><h2>AI judgment: where it helped, how it was checked, where it was wrong</h2>
+ai = f"""<section class="tight"><h2>AI judgment: where it helped, how it was checked, where it was wrong</h2>
 <h3>Where AI helped</h3>
-<p>Claude, working in Claude Code, profiled the data, wrote the SQL, statistics, tests and dashboard, and drafted this report. The biggest gain was breadth. It profiled every column early, which is how the 6-hour refund offset surfaced. It still missed a trap, described below.</p>
+<p>Claude, working in Claude Code, profiled the data, wrote the SQL, statistics, tests and dashboard, and drafted this report. Its biggest gain was breadth: it profiled every column early, which is how the 6-hour refund offset surfaced.</p>
 <h3>How it was checked</h3>
 {table(["Check", "Result"], [
  ["Rules the cleaned data must obey, such as every refund finds its order and city matches the store's city", "All pass, run automatically with <code>pytest</code>"],
  ["A second AI agent answered the 12 questions from the raw files, in pandas, without seeing this work", "All 12 answers match"],
- ["A third repeated the experiment analysis the same way", "Same effects, intervals and conclusion. It also found the second imbalance reported above"],
+ ["A third repeated the experiment analysis the same way", "Same effects and conclusion, with intervals within 0.1 points. It also found the second imbalance reported above"],
  ["A fourth was told to refute the business case as a hostile finance reviewer", "The arithmetic held. The recommendation changed, see below"],
  ["Dashboard filters compared with direct queries, and pages opened in a browser", "Numbers match. The browser check caught a chart drawn twice"],
  ["Three more took the finished work: one recomputed it, one tested the dashboard, one read it as a judge", "The headline numbers held. Three smaller labels or counts, the argument and the chat needed fixing"],
- ["Three more checked those fixes", "They found a mislabelled column, a stop rule that could miss a failed trial, and more chat errors. All fixed"]])}
-<p>The checkers were also AI, so shared blind spots are possible. The findings of all nine, and the scripts of the first three, are in the <code>checks</code> folder. {links}</p>
+ ["Three more checked those fixes", "They found a mislabelled column, a stop rule that could miss a failed trial, and more chat errors"],
+ ["Two more attacked the fixed version", "The headline numbers held. The stop rule was wrong for one accounting case, and 53 of 258 new chat questions got an answer to a different question. Both were corrected"]])}
+<p>The checkers were also AI, so shared blind spots are possible. The findings of all eleven, and the scripts of the first three, are in the <code>checks</code> folder. {links}</p>
 <h3>Where it was wrong</h3>
 <p><b>It ranked the wrong city first.</b> The first version of the cleaning code listed the 13 city spellings by reading a printed table. Two of them, <code>'bengaluru '</code> and <code>'hyderabad '</code>, end in a space that a printed table does not show. {spaced:,} rows matched no city. The join raised no error, and question 2 came back with Mumbai first and Bengaluru short by {lakh(float(imp['City mapped without trimming spaces']['correct']) - float(imp['City mapped without trimming spaces']['wrong']))}. The clue was a fifth, nameless city in the results. The fix trims and lower-cases every spelling, and a test now fails if any row has no city or disagrees with its store.</p>
 <p><b>It recommended the wrong plan.</b> The first draft kept all four night stores in both Bengaluru and Mumbai. The combined total was positive, and that hid Mumbai losing ₹{-fee['Mumbai']['margin_total']:,.0f}. The reviewer also asked why fewer stores had been considered only in the weak cities. That question produced the three-store plan. The second draft then claimed three stores beat four in every case. They do not if fewer than {P3['beats_four_above']:.0f}% of orders stay. It also left out two-store options that its own model scored higher. Page 7 now shows them all.</p>
 <p><b>It over-built the forecast.</b> Its first model used weekday effects and separate trends for each group. In the back-test it lost to a plain average, so the plain average is what we use.</p>
 <p><b>It said the data had no festivals.</b> A draft of the memo listed "no festivals" as a risk. The eight weeks include Dussehra (20 October) and Diwali (8 November). Checking those dates showed something more useful: orders did not move on either, which is now a risk in the memo.</p>
-<p><b>Its chat answered questions it had not understood.</b> Asked "What share of orders are night orders?", it dropped the word "share" and gave a count. Such words now either change the query or are named in a warning, and the tests ask it all 12 business questions. It answers nine and points to the right page for the other three.</p>
+<p><b>Its chat answered questions it had not understood.</b> Asked "What share of orders are night orders?", it dropped the word "share" and gave a count. That took three rounds to bring under control. It can still misread a question, so the line above every answer says exactly what was counted. Of the 12 business questions, it answers nine and points to the right page for the other three.</p>
 <p>None of these mistakes raised an error. Each was caught only because someone, or some agent, went looking.</p></section>"""
 
 FONT = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,200..500&family=Inter+Tight:wght@400..700&display=swap">'
