@@ -106,7 +106,8 @@ export default function ({parentElement: root, data: d}) {
   const el = root.querySelector(".sky"), svg = root.querySelector("svg"), tip = root.querySelector(".tip"), axis = root.querySelector(".axis"), $ = q => root.querySelector(q);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let S = root._sky;
-  if (!S) { S = root._sky = {gap: 0, sweep: 0, knee: .5, mx: 0, my: 0, tears: [], bars: new Map(), born: performance.now() / 1000}; S.draw = paint(root, S); }
+  if (!S) { S = root._sky = {gap: 0, sweep: 0, knee: .5, mx: 0, my: 0, tears: [], bars: new Map(), born: performance.now() / 1000}; const draw = () => { try { S.draw = paint(root, S); } catch (e) { console.error(e); S.draw = null; } };  // the bars must appear even if the sky cannot
+    const cv = root.querySelector("canvas"); cv.addEventListener("webglcontextlost", e => { e.preventDefault(); S.draw = null; }); cv.addEventListener("webglcontextrestored", () => { draw(); S.wake?.(); }); draw(); }
   $(".who").textContent = d.who; $(".sub").textContent = d.sub;
   const key = d.say.join("|"); if (S.key !== key) { S.key = key; const say = $(".say"); say.replaceChildren(...d.say.map(x => { const s = document.createElement("span"), i = document.createElement("i"); i.textContent = x; s.append(i); return s; })); }
   el.classList.toggle("dayonly", !d.night); svg.setAttribute("aria-label", d.alt);
@@ -158,6 +159,7 @@ export default function ({parentElement: root, data: d}) {
     for (const q of ["gap", "sweep"]) S[q] += (g[q] - S[q]) * k; S.knee = g.knee; S.mx += ((S.tx || 0) - S.mx) * k; S.my += ((S.ty || 0) - S.my) * k;
     S.draw(calm ? 0 : now()); if (!calm) raf = requestAnimationFrame(frame);
   };
+  S.wake = () => { if (on && !raf) raf = requestAnimationFrame(frame); };
   const io = new IntersectionObserver(([x]) => { on = x.isIntersecting; if (on && !raf) raf = requestAnimationFrame(frame); }); io.observe(el);
   const ro = new ResizeObserver(() => { layout(); if (calm && S.draw) { Object.assign(S, S.goal); S.draw(0); } }); ro.observe(el);
   return () => { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); el.removeEventListener("pointermove", move); el.removeEventListener("pointerdown", down); };

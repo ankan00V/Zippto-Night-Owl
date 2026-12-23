@@ -94,3 +94,14 @@ After round 7, every page was opened at desktop and phone width with each fold-o
 | A user asked the chat "which city has the lowest daytime orders but highest nighttime". It warned about the word "but" and mixed day and night in one summary | It now sums up day and night separately |
 | The same user asked about a "rate" without saying which, and the chat said it did not understand | It now asks which rate is meant |
 | "Which hour has high orders but low AOV" got a confident answer about AOV alone | It now says it can only use one measure at a time |
+
+Then the app was tested for failure:
+
+| Test | Result |
+|---|---|
+| About 15,000 random and hostile questions through the real chat page | No crashes |
+| 30 pages opened at the same moment on a local server | All drew within 5 seconds |
+| Sky graphics switched off, crashed, or lost midway | The bars and numbers stay, on a plain background |
+| A page or one chat answer made to fail on purpose | The page tries again, then points to the report. Other chat answers stay |
+| Hindi words mixed into a question | They used to be dropped without a word. Now they are reported |
+| Misspelt words such as "bengluru" | Corrected, and the answer says so |

@@ -1,5 +1,6 @@
 """Shared data access, formatting, styling and chart defaults."""
 import json
+import re
 from pathlib import Path
 import duckdb
 import numpy as np
@@ -19,6 +20,7 @@ GROUPS = {"free_delivery": "Free delivery", "control": "Control"}
 FONT = "Inter Tight, Helvetica Neue, sans-serif"
 SERIF = "Newsreader, 'Iowan Old Style', Georgia, serif"
 NO_BAR = {"displayModeBar": False}
+REPORT = "https://github.com/ankan00V/Zippto-Night-Owl/blob/main/docs/zippto_night_owl_report.pdf"
 
 
 def stamp():
@@ -42,7 +44,22 @@ def _q(sql, version):
 
 
 def q(sql: str) -> pd.DataFrame:
-    return _q(sql, stamp())
+    try:
+        return _q(sql, stamp())
+    except duckdb.Error:  # a broken connection stays broken, so open a new one and ask once more
+        con.clear()
+        return _q(sql, stamp())
+
+
+def reset():
+    """Forget everything cached, so the next run reads the files again."""
+    for f in (con, _q, _results):
+        f.clear()
+
+
+def plain(text):
+    """Text typed by a visitor, shown as typed: no Markdown, links, pictures or icons."""
+    return re.sub(r"([^\w\s])", lambda m: "\\" + m[1] if m[1].isascii() else m[1], " ".join(str(text).split()))
 
 
 @st.cache_data(show_spinner=False, max_entries=50)

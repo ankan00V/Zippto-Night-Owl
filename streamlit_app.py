@@ -1,3 +1,4 @@
+import logging
 import sys
 from pathlib import Path
 import streamlit as st
@@ -19,4 +20,18 @@ pages = [
     st.Page("app/answers.py", title="12 answers", url_path="answers"),
     st.Page("app/quality.py", title="Data quality", url_path="quality"),
 ]
-st.navigation(pages, position="top").run()
+page = st.navigation(pages, position="top")
+try:
+    page.run()
+    st.session_state.pop("failed", None)
+except Exception:  # a visitor should never see a traceback. Reruns and stops are not Exceptions, so they pass through
+    logging.getLogger("zippto").exception("The page %r failed", page.title)
+    if not st.session_state.get("failed"):  # first failure: open the data again and try once more
+        st.session_state.failed = True
+        ui.reset()
+        st.rerun()
+    with ui.panel("failed", "This page did not load"):
+        st.write(f"Every number is also in the [report]({ui.REPORT}). The other pages still work.")
+        if st.button("Try again"):
+            st.session_state.clear()
+            st.rerun()

@@ -18,3 +18,4 @@ magicEnabled = false
 
 [client]
 toolbarMode = "viewer"
+showErrorDetails = "none"
