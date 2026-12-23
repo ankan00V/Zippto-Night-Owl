@@ -13,7 +13,7 @@
 | Live dashboard | [zippto-nights.streamlit.app](https://zippto-nights.streamlit.app) |
 | Answers to the 12 questions | [outputs/answers.md](outputs/answers.md) |
 
-The dashboard runs on a free host that sleeps when nobody visits. If it shows a wake-up button, press it and wait about a minute.
+The dashboard runs on a free host that sleeps after 12 hours without a visitor. A [scheduled visit](.github/workflows/visit-dashboard.yml) opens it every four hours to keep it awake and to check that it still draws. If it ever shows a wake-up button, press it and wait about a minute.
 
 ## Where each part of the brief is
 

@@ -1,0 +1,25 @@
+name: Visit dashboard
+
+# The free host puts the dashboard to sleep after 12 hours without a visitor.
+# Every four hours this opens it in a browser, wakes it if needed, and fails if it does not draw.
+on:
+  schedule:
+    - cron: "23 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: visit-dashboard
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.66.1
+      - run: python .github/visit_dashboard.py
