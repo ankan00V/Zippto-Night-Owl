@@ -85,3 +85,12 @@ Four new agents each took one part: the chat, the experiment by city, accessibil
 | The report did not say whether free delivery worked better in some cities | Page 5 now does. The differences could be chance, and it pays in none of them |
 | The chat gave a confident wrong answer to 9 of 152 new questions, such as "How many users are in the control group?" | The causes were fixed. On 40 more questions written afterwards, one was wrong. That is fixed too, and the questions are now tests |
 | Charts had no description for screen readers, and one chart showed "could be chance" by colour alone | Every chart has a description, those dots are now hollow, and the weekly lift is also a table |
+
+After round 7, every page was opened at desktop and phone width with each fold-out open, and 363 settings of the controls were tried. None gave an error. These were fixed:
+
+| Problem | Fix |
+|---|---|
+| On a phone, wide tables inside the fold-outs ran off the side | Each row now shows as a short list |
+| A user asked the chat "which city has the lowest daytime orders but highest nighttime". It warned about the word "but" and mixed day and night in one summary | It now sums up day and night separately |
+| The same user asked about a "rate" without saying which, and the chat said it did not understand | It now asks which rate is meant |
+| "Which hour has high orders but low AOV" got a confident answer about AOV alone | It now says it can only use one measure at a time |
