@@ -95,7 +95,7 @@ memo = f"""<div class="memo">
 <ol><li>End free night delivery now. Every customer pays the ₹25 fee.</li>
 <li>Stop nights in Gurugram and Hyderabad. Even with the fee they would lose {lakh(gh['loss_with_fee'])} every 8 weeks.</li>
 <li>Try three night stores each in Bengaluru and Mumbai instead of four, for 4 weeks.</li></ol>
-<p>Start the first today. The second needs you to confirm that the store cost really stops. The third needs that too, and how discounts and refunds are paid for.</p>
+<p>Start the first today. Before the second, please confirm that the store cost really stops. Before the third, also confirm how discounts and refunds are paid for.</p>
 <p>Nights lost {lakh(-F['actual_total'])} in 8 weeks. This plan would earn {lakh(keep[.9]['margin'])} if 90% of orders stay, which is our assumption, and {lakh(o3['none_move'])} if no customer switches store.</p>
 <h3>Evidence</h3>
 <p><b>Night stores are too quiet to cover their cost.</b> Each night order loses ₹{abs(N['margin']):.2f}, while each day order makes ₹{D['margin']:.2f}. A store costs ₹2,300 a night. With everyone paying ₹25 it needs about 37 orders to cover that, and only Bengaluru gets there.</p>
@@ -109,7 +109,7 @@ memo = f"""<div class="memo">
 <li>We have never closed a night store. The plan loses money if fewer than {P3['breakeven_keep']:.0f}% of orders stay in Bengaluru and Mumbai.</li>
 <li>The data ends on 22 November and shows no change at Dussehra or Diwali. The data team should confirm it is complete.</li></ul>
 <h3>When to stop: orders per store per night, after 4 weeks</h3>
-{table(["City", "Keep three stores", "Go back to four", "Close"], [["Bengaluru", f"{math.ceil(P3['crossover'][BM]):.0f} or more", f"{b0['breakeven']:.0f} to {math.ceil(P3['crossover'][BM]) - 1:.0f}", f"Below {b0['breakeven']:.0f}"], ["Mumbai", f"{b0['breakeven']:.0f} or more", "No, four only about break even", f"Below {b0['breakeven']:.0f}"]])}
+{table(["City", "Keep three stores", "Go back to four", "Close"], [["Bengaluru", f"{math.ceil(P3['crossover'][BM]):.0f} or more", f"{b0['breakeven']:.0f} to {math.ceil(P3['crossover'][BM]) - 1:.0f}", f"Below {b0['breakeven']:.0f}"], ["Mumbai", f"{b0['breakeven']:.0f} or more", "Not worth it, four stores only break even", f"Below {b0['breakeven']:.0f}"]])}
 <p class="last"><span>If Zippto pays discounts in full, close below {b2['breakeven']:.0f} in both cities and otherwise keep three.</span>{f'<a href="{LINKS["Live dashboard"]}">{LINKS["Live dashboard"].removeprefix("https://")}</a>' if LINKS else ''}</p>
 </div>"""
 
@@ -169,14 +169,17 @@ exp = f"""<section><h2>Free delivery gave an early burst that faded</h2>
 <div class="two"><div><h3>The lift faded week by week</h3>{C.lift(X['weekly'], E['orders_per_user']['lift'])}</div><div><h3>Share of users who had tried nights</h3>{C.conversion(cum['free_delivery'], cum['control'])}</div></div>
 <h3>What changed over 8 weeks</h3>
 {table(["Measure", "Free", "Control", "Change", "95% interval", "p-value"], [[("<b>N" + e['metric'][1:] + "</b>") if i == 0 else e['metric'], g2(e['key'])(e['free']), g2(e['key'])(e['control']), pct(e['lift'], 1, True), f"{pct(e['lift_lo'], 1, True)} to {pct(e['lift_hi'], 1, True)}", pv(e.get('p_holm', e['p']))] for i, e in enumerate(X['effects'])], (1, 2, 3, 4, 5))}
-<p class="m">The first row is the main measure. The other seven p-values are raised because we tested seven things at once (Holm's method). The intervals are not adjusted. Each user counts as one unit, whether or not they ordered. Frequency compares only people who ordered, so it describes rather than proves.</p></section>
+<p class="m">The first row is the main measure. The other seven p-values are raised because we tested seven things at once (Holm's method). The intervals are not adjusted. Each user counts as one unit, whether or not they ordered. Frequency compares only people who ordered, so it describes rather than proves.</p>
+<h3>Did it work better in some cities?</h3>
+{table(["City", "Lift in night orders", "95% interval", "Lift needed to pay for itself"], [[c['city'], pct(c['lift'], 1, True), f"{pct(c['lift_lo'], 1, True)} to {pct(c['lift_hi'], 1, True)}", pct(c['breakeven_lift'], 0, True)] for c in X['by_city']], (1, 2, 3))}
+<p>Not that we can tell. The cities differ no more than chance would allow (p = {pv(X['city_differs_p'])}). In every city, even the top of the range is far below the lift needed. We added this check after seeing the main result.</p></section>
 
 <section><h2>How far to trust the experiment</h2>
 <h3>Was the split fair?</h3>
 {table(["Check", "Free", "Control", "p-value"], [["Users in each group", f"{X['users']['free']:,}", f"{X['users']['control']:,}", pv(X['srm_p'])], ["City mix", "", "", pv(X['city_p'])], ["Orders per user, 8 weeks before launch", f"{bal[0]['free']:.3f}", f"{bal[0]['control']:.3f}", pv(bal[0]['p'])], ["Days since sign-up", f"{bal[3]['free']:.0f}", f"{bal[3]['control']:.0f}", pv(bal[3]['p'])], ["Ordered at all before launch", pct(100*bal[4]['free']), pct(100*bal[4]['control']), pv(bal[4]['p'])]], (1, 2, 3))}
 <p>Mostly. The last two rows differ slightly more than chance should allow. Adjusting for sign-up date, past orders and city leaves the lift at {pct(X['adjusted']['lift'])}, so they do not explain the result.</p>
 <h3>Did it wear off?</h3>
-<p>Yes, and the decline is not chance (p {'&lt; 0.001' if X['novelty_slope']['p'] < .001 else '= ' + pv(X['novelty_slope']['p'])}). The lift averaged {pct(X['early']['lift'], 1, True)} in the first four weeks and {pct(X['late']['lift'], 1, True)} in the last four. In the last two weeks it was {pct(late['lift'], 1, True)}, which could be zero (95% interval {pct(late['lift_lo'], 1, True)} to {pct(late['lift_hi'], 1, True)}). A single week can only show a lift of about {X['detectable_lift']['one_week']:.0f}% or more, so week 16 alone does not prove the effect reached zero.</p>
+<p>Yes, and the decline is not chance (p {'&lt; 0.001' if X['novelty_slope']['p'] < .001 else '= ' + pv(X['novelty_slope']['p'])}). The lift averaged {pct(X['early']['lift'], 1, True)} in the first four weeks and {pct(X['late']['lift'], 1, True)} in the last four. In the last two weeks it was {pct(late['lift'], 1, True)}, which could be zero (95% interval {pct(late['lift_lo'], 1, True)} to {pct(late['lift_hi'], 1, True)}). Week 16 alone was {pct(X['weekly'][-1]['lift'], 1)}, but its interval runs from {pct(X['weekly'][-1]['lift_lo'], 1, True)} to {pct(X['weekly'][-1]['lift_hi'], 1, True)}, so a small effect could remain. One week can reliably detect only a lift of about {X['detectable_lift']['one_week']:.0f}% or more.</p>
 <h3>Could the result be wrong?</h3>
 <p>The best argument against us is daytime spending. After adjusting for past behaviour, free delivery users brought in ₹{X['cuped']['day_margin']['diff']:.2f} more day margin each (p = {X['cuped']['day_margin']['p']:.3f}). But those who never ordered at night show the same gain (₹{nn['diff']:.2f}), so the offer probably did not cause it. Even if it did, free delivery loses ₹{-X['cuped']['all_margin']['diff']:.2f} per user.</p>
 <p>The night loss is clear. The loss over the whole day is less certain: p = {E['all_margin_user']['p']:.3f} alone and {E['all_margin_user']['p_holm']:.3f} after correcting for the other measures.</p>
@@ -199,7 +202,7 @@ plan = f"""<section><h2>Charge everyone, close two cities, test three stores in 
 
 <section><h2>What could change the plan</h2>
 <h3>How many orders move when a store closes</h3>
-<p>The result over 8 weeks, by how many night stores stay open in each city. One store per city is left out, because at 90% it would need more orders a night than any store has handled.</p>
+<p>The result over 8 weeks, by how many night stores stay open in each city. One store per city is left out. At 90% each would need {min(min(o['load90'].values()) for o in F['options'] if o['stores'] == 1):.0f} to {max(max(o['load90'].values()) for o in F['options'] if o['stores'] == 1):.0f} orders a night, and the busiest night any store has had is {max(busiest.values())}. Two stores in Bengaluru would also pass that, so test three first.</p>
 {table(["Night stores in each city", "None move", "90% stay", "All move", "Orders per store at 90%"], [[f"{' and '.join(o['cities'])}, {o['stores']}", lakh(o['none_move']), lakh(o['keep90'] if o['keep90'] is not None else o['none_move']), lakh(o['all_move'] if o['stores'] < 4 else o['none_move']), " and ".join(f"{v:.0f}" for v in o['load90'].values()) if o['load90'] else " and ".join(f"{fee[c]['orders_per_store_night']:.0f}" for c in o['cities'])] for o in F['options'] if o['stores'] > 1], (1, 2, 3, 4))}
 <h3>How discounts and refunds are counted</h3>
 <p>The cost sheet charges us 22% of each promo discount and has no line for refunds. This shows Bengaluru and Mumbai if that is too generous.</p>
@@ -225,18 +228,18 @@ ai = f"""<section><h2>AI judgment</h2>
 <h3>Where it helped</h3>
 <p>Claude, working in Claude Code, profiled the data, wrote the SQL, statistics, tests and dashboard, and drafted this report. It looked at every column early, which is how the 6-hour refund offset surfaced.</p>
 <h3>How we checked it</h3>
-<p>Eighteen separate AI agents went over the work, and automated tests compare every answer here with its query. The checkers were AI too, so they may share blind spots. Their findings are in the <a href="{REPO}/checks/README.md">checks folder</a>.</p>
+<p>Twenty-two separate AI agents went over the work, and automated tests compare every answer here with its query. The checkers were AI too, so they may share blind spots. Their findings are in the <a href="{REPO}/checks/README.md">checks folder</a>.</p>
 {table(["What the agents did", "Result"], [
  ["Answered the 12 questions from the raw files without seeing our answers", "All 12 match"],
  ["Repeated the experiment analysis", "Same effects and conclusion"],
  ["Reviewed the plan as a sceptical finance lead", "The sums were right, but the plan changed"],
- ["Recomputed the finished report, and tested the dashboard and chat, in five rounds", "The headline numbers held. A mislabelled column, a faulty stop rule, wrong sentences and many chat errors were found and fixed"]])}
+ ["Recomputed the finished report, and tested the dashboard and chat, in six rounds", "The headline numbers held. A mislabelled column, a faulty stop rule, wrong sentences and many chat errors were found and fixed"]])}
 <h3>Where it was wrong: it ranked the wrong city first</h3>
 <p>The first cleaning code took the 13 city spellings from a printed table. Two of them, <code>'bengaluru '</code> and <code>'hyderabad '</code>, end in a space that does not show in print. So {spaced:,} rows matched no city.</p>
 <p>Nothing raised an error. Question 2 simply came back with Mumbai first, and Bengaluru short by {lakh(float(imp['City mapped without trimming spaces']['correct']) - float(imp['City mapped without trimming spaces']['wrong']))}. The clue was a fifth city with no name. The code now trims every spelling, and a test fails if any row has no city.</p>
 <h3>Two more mistakes</h3>
 <p>The first plan kept four stores in both Bengaluru and Mumbai. Their combined total was positive, which hid Mumbai losing ₹{-fee['Mumbai']['margin_total']:,.0f}. The finance reviewer caught it, and that led to the three-store plan.</p>
-<p>The chat answered questions it had not understood. Asked "What share of orders are night orders?", it ignored "share" and gave a count. In a later check, 53 of 258 new questions still got the wrong kind of answer. Those are fixed and are now tests, but it can still misread unusual wording.</p>
+<p>The chat answered questions it had not understood. Asked "What share of orders are night orders?", it ignored "share" and gave a count. In a later check, 53 of 258 new questions still got the wrong kind of answer, and in the last one 9 of 152 did. Those are fixed and are now tests, but it can still misread unusual wording.</p>
 {f'<p class="m">{links}</p>' if links else ''}</section>"""
 
 FONT = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,200..500&family=Inter+Tight:wght@400..700&display=swap">'

@@ -1,6 +1,6 @@
 # How this work was checked
 
-Eighteen separate AI agents checked this project in six rounds. None of them was a person, so shared blind spots are possible.
+Twenty-two separate AI agents checked this project in seven rounds. None of them was a person, so shared blind spots are possible.
 
 ## Round 1: rebuild it without seeing our answers
 
@@ -68,7 +68,20 @@ Three agents then reviewed the result: one recomputed the memo and report from t
 | Problem | Fix |
 |---|---|
 | The memo said the plan breaks even at 66% of today's orders, while its 90% and 75% cases are shares of the orders expected once everyone pays. On that base the figure is 70% | The memo now uses the same base throughout |
-| The report did not say how small a lift one week of data can show, so week 16 could be read as proof of no effect | Page 6 now says a single week shows only lifts of about 11% or more. Simulations gave the expected 80% power at that size |
+| The report did not say how small a lift one week of data can show, so week 16 could be read as proof of no effect | Page 6 now says one week can reliably detect only a lift of about 11% or more. Simulations gave the expected 80% power at that size |
 | The Decision page title stated the plan's profit as a fact | It now says "could" |
 | The dashboard called the split fair and the report called it mostly fair | Both now say mostly, and why |
 | Nothing said that the p-values are corrected for seven tests and the intervals are not | Both the report and the dashboard now do |
+
+## Round 7: one more critique, 23 December
+
+Four new agents each took one part: the chat, the experiment by city, accessibility, and the whole entry as a harsh judge. The judge recomputed numbers from every results page and all matched. The statistician's lift for each city matches ours. These were fixed:
+
+| Problem | Fix |
+|---|---|
+| The Decision page showed ₹2.76 lakh for one store each in Gurugram and Hyderabad, more than the plan we recommend, without saying each store would need 76 orders a night when the busiest there has had 35 | The row is gone, and the page says why one store per city is left out |
+| The Decision page said the plan "makes" ₹2.17 lakh | It now says "would make", and that it assumes 90% of orders stay |
+| The report said a single week can "only show" a lift of 11% or more, although week 13 showed 10% | It now says that is the smallest lift one week can reliably detect, and gives the range for week 16 |
+| The report did not say whether free delivery worked better in some cities | Page 5 now does. The differences could be chance, and it pays in none of them |
+| The chat gave a confident wrong answer to 9 of 152 new questions, such as "How many users are in the control group?" | The causes were fixed. On 40 more questions written afterwards, one was wrong. That is fixed too, and the questions are now tests |
+| Charts had no description for screen readers, and one chart showed "could be chance" by colour alone | Every chart has a description, those dots are now hollow, and the weekly lift is also a table |
