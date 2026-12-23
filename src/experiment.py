@@ -155,6 +155,19 @@ def main():
     m = next(e for e in eff if e["key"] == "margin_per_order")
     res["breakeven_lift"] = 100 * (m["control"] / m["free"] - 1)
 
+    # 7. Did it work better in some cities? Exploratory: one test of any difference (Cochran's Q on log ratios).
+    res["by_city"], logs, w = [], [], []
+    for city in ("Bengaluru", "Mumbai", "Gurugram", "Hyderabad"):
+        a, b = T[T.city == city], C[C.city == city]
+        ma, mb = a.night_orders.mean(), b.night_orders.mean()
+        logs.append(np.log(ma / mb))
+        w.append(1 / (a.night_orders.var() / len(a) / ma**2 + b.night_orders.var() / len(b) / mb**2))
+        mo = ratio_diff(a.night_margin, a.night_orders, b.night_margin, b.night_orders)
+        res["by_city"].append(dict(city=city, users_free=len(a), users_control=len(b), breakeven_lift=100 * (mo["control"] / mo["free"] - 1),
+                                   **diff(a.night_orders, b.night_orders)))
+    logs, w = np.array(logs), np.array(w)
+    res["city_differs_p"] = stats.chi2.sf((w * (logs - (w * logs).sum() / w.sum())**2).sum(), len(w) - 1)
+
     (ROOT / "outputs/experiment.json").write_text(json.dumps(res, indent=1, default=float))
     return res
 

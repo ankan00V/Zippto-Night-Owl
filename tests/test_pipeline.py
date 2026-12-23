@@ -69,3 +69,21 @@ def test_detectable_lift(con):
             WHERE daypart = 'night' AND experiment_group = 'control' AND {weeks} GROUP BY customer_id)""").fetchall()[0]
         mean, var = s / n0, (s2 - s * s / n0) / (n0 - 1)
         assert x["detectable_lift"][key] == pytest.approx(100 * 2.80159 * (var * (1 / n1 + 1 / n0)) ** .5 / mean, rel=1e-4)
+
+
+def test_lift_by_city(con):
+    """Recompute each city's lift and break-even from the orders, counting users with none as zero."""
+    import json
+    x = json.loads((Path(__file__).resolve().parents[1] / "outputs/experiment.json").read_text())
+    assert len(x["by_city"]) == 4
+    for r in x["by_city"]:
+        got = {}
+        for g in ("free_delivery", "control"):
+            users = con.execute("SELECT count(*) FROM assignment JOIN customers USING (customer_id) WHERE city = ? AND experiment_group = ?", [r["city"], g]).fetchall()[0][0]
+            n, m = con.execute("""SELECT count(*), avg(margin_before_store) FROM fct_orders o JOIN customers c USING (customer_id)
+                WHERE daypart = 'night' AND c.city = ? AND o.experiment_group = ?""", [r["city"], g]).fetchall()[0]
+            got[g] = (n / users, float(m))
+        (f, mf), (c, mc) = got["free_delivery"], got["control"]
+        assert r["lift"] == pytest.approx(100 * (f / c - 1))
+        assert r["breakeven_lift"] == pytest.approx(100 * (mc / mf - 1))
+        assert r["lift_hi"] < r["breakeven_lift"]
