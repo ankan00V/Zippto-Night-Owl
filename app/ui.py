@@ -102,7 +102,7 @@ h2 {{font-weight: 380 !important; letter-spacing: -.03em; font-size: 1.6rem !imp
 
 /* Rows: name, mark, value on one line. In a narrow section the mark drops below */
 .rows {{container-type: inline-size; margin: -.35rem 0 -.5rem}}
-.row {{display: grid; grid-template-columns: minmax(0, 15.2rem) minmax(0, 1fr) 4.9rem; column-gap: 1rem; align-items: center; min-height: 3.05rem; border-top: 1px solid {GRID}; color: {INK}; font-size: .98rem; line-height: 1.3}} .row:first-child, .row.cap + .row {{border-top: 0}}
+.row {{display: grid; grid-template-columns: minmax(0, 15.2rem) minmax(0, 1fr) 5.4rem; column-gap: 1rem; align-items: center; min-height: 3.05rem; border-top: 1px solid {GRID}; color: {INK}; font-size: .98rem; line-height: 1.3}} .row:first-child, .row.cap + .row {{border-top: 0}}
 .row > b {{text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap}}
 .tr {{position: relative; align-self: stretch}} .tr i {{position: absolute; top: 50%}}
 .tr .z {{top: 0; bottom: 0; width: 1px; background: #A9AFBE}} .tr .bg {{left: 0; right: 0; height: 16px; margin-top: -8px; background: {WASH}}} .tr .br {{height: 16px; margin-top: -8px}} .tr .iv {{height: 4px; margin-top: -2px; opacity: .6}}
@@ -142,7 +142,7 @@ table.t .n + td:not(.n), table.t .n + th:not(.n) {{padding-left: 1.4rem}}
   [class*="st-key-panel_"] {{padding: 1rem}} [class*="st-key-head_"] {{width: calc(100% + 2rem) !important; margin: -1rem -1rem .1rem; padding: .9rem 1rem .85rem}} [class*="st-key-statement"] {{padding: 1.3rem 1.1rem}} [data-testid="stExpander"] summary {{padding: .8rem 1rem}} [data-testid="stExpanderDetails"] {{padding: .2rem 1rem 1rem}}
   .st-key-panel_answers {{padding: 0}} .st-key-panel_answers [data-testid="stColumn"] {{padding: .8rem 1rem .7rem}} .st-key-panel_answers [data-testid="stColumn"]:first-child {{border-right: 0}}
   [data-testid="stButtonGroup"] > div {{gap: 1rem}} table.stack thead {{display: none}} table.stack tr {{display: block; border-bottom: 1px solid {GRID}; padding: .7rem 0}} table.stack tbody tr:last-child {{border-bottom: 0}} table.stack td, table.stack .n, table.stack .n + td:not(.n) {{display: flex; justify-content: space-between; gap: 1.2rem; border: 0; padding: .16rem 0; text-align: right; white-space: normal}}
-  table.stack td::before {{content: attr(data-l); color: {MUTED}; text-align: left; flex: none}} table.stack td:first-child {{font-weight: 600; text-align: left}} table.stack td:first-child::before {{display: none}}
+  table.stack td::before {{content: attr(data-l); color: {MUTED}; text-align: left; flex: none}} table.stack td:first-child {{font-weight: 600; text-align: left}} table.stack td:first-child::before, table.stack td:empty {{display: none}}
   .st-key-head [data-testid="stHorizontalBlock"] {{gap: 1.9rem}}}}
 </style>"""
 
@@ -174,8 +174,8 @@ def key(*items):
     html('<p class="key">' + "".join(f'<span><i class="dot" style="background:{c}"></i>{n}</span>' for n, c in items) + "</p>")
 
 
-def table(rows, cols, num=(), stack=False):
-    """rows: list of dicts. cols: {field: header}. num: fields to right-align. stack: on a phone, show each row as a short list."""
+def table(rows, cols, num=(), stack=True):
+    """rows: list of dicts. cols: {field: header}. num: fields to right-align. stack: on a phone, show each row as a short list. Turn it off only when every column fits."""
     cls = lambda c: ' class="n"' if c in num else ""
     head = "".join(f"<th{cls(c)}>{h}</th>" for c, h in cols.items())
     body = "".join(f"<tr{' class=\"sum\"' if r.get('_sum') else ''}>" + "".join(f'<td{cls(c)} data-l="{cols[c]}">{r[c]}</td>' for c in cols) + "</tr>" for r in rows)

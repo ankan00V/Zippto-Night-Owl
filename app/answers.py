@@ -11,5 +11,5 @@ for a in ui.results("answers"):
         ans = "<br>".join(a["answer"].split("; "))
         ui.html(f'<div class="qa a">{ans}</div>')
         with st.expander("See the query"):
-            st.code(a["sql"], language="sql")
+            st.code(a["sql"], language="sql", wrap_lines=True)
             st.dataframe(a["rows"], hide_index=True)

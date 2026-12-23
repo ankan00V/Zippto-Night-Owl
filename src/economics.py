@@ -44,7 +44,7 @@ def main():
                     lo=np.percentile(d, 2.5), hi=np.percentile(d, 97.5), p_positive=float((d > 0).mean()),
                     orders=sum(by[c]["orders"] for c in cities))
     res["scenarios"] = [
-        dict(name="As run: half the users ride free, 4 cities", margin=res["actual_total"], orders=sum(r[2] for r in actual)),
+        dict(name="As run: half the users get free delivery, 4 cities", margin=res["actual_total"], orders=sum(r[2] for r in actual)),
         scen("Rs 25 fee for everyone, 4 cities", list(by)),
         scen("Rs 25 fee for everyone, Bengaluru and Mumbai", ["Bengaluru", "Mumbai"])]
 

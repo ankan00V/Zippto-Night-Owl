@@ -154,7 +154,7 @@ export default function ({parentElement: root, data: d}) {
   const down = e => { if (calm) return; const [x, y] = at(e); S.tears.push({x, y, r: (y < S.goal.knee ? .08 : .17) * S.size, t0: now(), life: 4.2}); };
   el.addEventListener("pointermove", move); el.addEventListener("pointerdown", down);
   const frame = () => {
-    raf = 0; if (!on || !S.draw) return; const g = S.goal || S, t = now(), dt = Math.min(t - (S.seen ?? t - .016), .1), k = calm ? 1 : 1 - Math.exp(-dt * 3.6); S.seen = t;
+    raf = 0; if (!on || !S.draw) return; const g = S.goal || S, t = now(), dt = Math.min(t - (S.seen ?? t - .016), .35), k = calm ? 1 : 1 - Math.exp(-dt * 3.6); S.seen = t;
     for (const q of ["gap", "sweep"]) S[q] += (g[q] - S[q]) * k; S.knee = g.knee; S.mx += ((S.tx || 0) - S.mx) * k; S.my += ((S.ty || 0) - S.my) * k;
     S.draw(calm ? 0 : now()); if (!calm) raf = requestAnimationFrame(frame);
   };

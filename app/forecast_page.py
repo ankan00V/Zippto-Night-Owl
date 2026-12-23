@@ -27,7 +27,7 @@ a, b = st.columns(2, gap="small")
 with a, ui.panel("weeks", "By week"):
     ui.table([dict(w=f"Week {x['week']}", m=f"{x['mean']:,.0f}", r=f"{x['lo']:,.0f} to {x['hi']:,.0f}") for x in r["weekly"]] +
              [dict(_sum=True, w="Four weeks", m=f"{r['total']['mean']:,.0f}", r=f"{r['total']['lo']:,.0f} to {r['total']['hi']:,.0f}")],
-             dict(w="Week", m="Orders", r="80% range"), num=("m", "r"))
+             dict(w="Week", m="Orders", r="80% range"), num=("m", "r"), stack=False)
     ui.html('<p class="note">' + ("The forecast assumes no price or store changes. " if s[0] == "N" else "") + 'Orders did not react to Dussehra or Diwali, so there is no festival effect to learn. Eight weeks cannot show other seasons.</p>')
 with b, ui.panel("models", "Why a simple average", f"Five methods predicted weeks they had not seen, from three starting points. The plain average won. Its error is about what random night-to-night variation alone would give ({F['noise_floor']:.1f}%)."):
     ui.rows_chart([dict(label=x["model"], value=f"{x['mape']:.1f}%", x=x["mape"], color=NIGHT if i == 0 else "#B9BECB", hover=f"{x['mape']:.1f}% average error, {ui.pct(x['bias'], 1, True)} bias")

@@ -66,7 +66,7 @@
  },
  "scenarios": [
   {
-   "name": "As run: half the users ride free, 4 cities",
+   "name": "As run: half the users get free delivery, 4 cities",
    "margin": -631513.4296,
    "orders": 29343
   },

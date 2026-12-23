@@ -106,3 +106,24 @@ def test_strictest_count_still_beats_nights_as_they_ran():
     """The Decision page says so in words, so it has to stay true for every way of counting."""
     import json
     assert all(b["three90"] > b["actual_bm"] for b in json.loads((ROOT / "outputs/economics.json").read_text())["bases"])
+
+
+def test_day_and_night_are_summed_up_separately():
+    """Asked for the lowest by day and the highest by night, the chat has to name both, not one overall pair."""
+    at = run("ask_page").run()
+    at.chat_input[0].set_value("which city has the lowest daytime orders but highest nighttime").run()
+    said = [m.value for m in at.markdown]
+    assert not at.warning
+    assert any(x.startswith("Day. ") and "Lowest: **Hyderabad**" in x for x in said) and any(x.startswith("Night. ") and "Highest: **Bengaluru**" in x for x in said)
+
+
+def test_a_bare_rate_asks_which_one():
+    at = run("ask_page").run()
+    at.chat_input[0].set_value("which city has the lowest daytime rate but highest nighttime").run()
+    assert any(m.value.startswith("Which rate do you mean?") for m in at.markdown)
+
+
+def test_wide_tables_stack_on_a_phone():
+    at = run("decision").run()
+    tables = [b for h in at.get("html") if '<table class="t' in (b := str(getattr(h, "body", "") or getattr(h.proto, "body", "")))]
+    assert tables and all('class="t stack"' in t for t in tables)
