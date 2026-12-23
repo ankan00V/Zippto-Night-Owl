@@ -129,7 +129,7 @@ COUNT = r"(\d+|" + "|".join(NUM) + ")"
 CLEAN = [  # rewrites that keep the meaning
     (r"\bhow many (?:rupees|rs|inr)", "how much money"), (r"\brefund(?:s|ed)? in (?:rupees|rs|inr)|\b(?:rupees|rs|inr) refunded", "refund value"),
     (r"\b(?:deliveries|delivery) (faster|slower|quicker)", r"delivery time \1"), (r"\b(?:faster|slower|quicker) (?:deliveries|delivery)", "delivery time"), (r"\bquicker", "faster"),
-    (r"\bcash", "money"), (r"\b(?:burn|bleed)(?:s|ing|ed)?", "lose"), (r"\bnite", "night"), (r"\bwk", "week"),
+    (r"\bbut(?: also)?", "and"), (r"\bcash", "money"), (r"\b(?:burn|bleed)(?:s|ing|ed)?", "lose"), (r"\bnite", "night"), (r"\bwk", "week"),
     (r"'s\b", ""), (r"\blate[- ]night|\blate at night|\bnight[- ]?time", "night"), (r"\bday[- ]time|\bdaytime", "day"),
     (r"\bwith (?:and|or|vs|versus) without free delivery", "free delivery vs control"),
     (r"\b(?:the )?(?:most|least) (?:profitable|unprofitable) (hour|city|store|week)", r"which \1 margin"),
@@ -170,6 +170,13 @@ def refusal(q: str):
     """(message, whether Claude may still try) for questions the rules must not answer, else None."""
     t = re.sub(r"\bgmv minus refunds\b", " ", clean(q))
     return next(((msg, retry) for p, msg, retry in REFUSE if re.search(rf"(?<![\w-])(?:{p})(?![\w])", t)), None)
+
+
+def hint(unknown):
+    """What to say when no measure was found."""
+    if {"rate", "rates"} & set(unknown):
+        return "Which rate do you mean? I have the on-time rate, the refund rate and the repeat rate. For example, \"on-time rate by city, day and night\"."
+    return f"I did not understand: {', '.join(unknown)}." if unknown else "I need a measure to look up."
 
 
 def parse_rules(q: str):
@@ -326,6 +333,8 @@ def parse_rules(q: str):
         unknown.append("two measures at once")
     if metric != "orders" and re.match(rf" (?:(?:show|give|me|the|total|night|day|how many|number of) )*orders? .*?(?:,|\band\b|\bwith\b|\bplus\b|&) .*?(?<![\w-])(?:{'|'.join(p for _, p in METRIC_WORDS[:-1])})(?!\w)", full):
         unknown.append("two measures at once")  # "orders in Mumbai and margin in Hyderabad"
+    if metric != "orders" and has(r"and|with|plus") and has(r"(?:high|low|good|bad|many|few|most|least|more|less|fewer|highest|lowest|fewest) (?:night |day |total )*(?:orders|deliveries)(?! (?:refund|that|which|were|are))"):
+        unknown.append("two measures at once")  # "high orders but low AOV"
     if metric in ("orders", "customers") and take(MAKE) and has(r"money"): unknown.append("money")
     if metric == "customers" and (m := re.search(r"\b(?:only|just|every (?:week|hour|city|store))\b", full)): unknown.append(m[0])
     if has(r"(?:vs|versus|against|than|compared (?:to|with)) (?:the |our )?(?:all|overall|total|average|city average)"): unknown.append("comparing with the total")

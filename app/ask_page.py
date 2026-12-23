@@ -70,9 +70,9 @@ for i, (text, spec, unknown, how) in reversed(list(enumerate(ss.chat))):
             st.write(text)
         with st.chat_message("assistant", avatar=":material/bedtime:"):
             if spec is None:
-                why = unknown if isinstance(unknown, str) else f"I did not understand: {', '.join(unknown)}." if unknown else "I need a measure to look up."
+                why = unknown if isinstance(unknown, str) else ask.hint(unknown)
                 st.write(why)
-                if not isinstance(unknown, str):
+                if not isinstance(unknown, str) and not why.startswith("Which"):
                     st.write("Name a measure such as orders, GMV, margin, on-time, refund rate or repeat rate, then a city, week or hour if you want one.")
                 continue
             sql = ask.to_sql(spec)
@@ -92,9 +92,14 @@ for i, (text, spec, unknown, how) in reversed(list(enumerate(ss.chat))):
             if not dims:
                 st.markdown(fmt(d.value[0]) if unknown else f"### {fmt(d.value[0])}")
             else:
-                hi, lo = d.loc[d.value.idxmax()], d.loc[d.value.idxmin()]
-                lab = lambda r: ", ".join(str(nice(x, r[x])) for x in dims)
-                st.markdown(f"Highest: **{lab(hi)}** at {fmt(hi.value)}. Lowest: **{lab(lo)}** at {fmt(lo.value)}.")
+                # Day against night, or free against control: name the highest and lowest inside each side
+                side = next((x for x in reversed(dims) if x in ("daypart", "experiment_group")), None) if len(dims) == 2 else None
+                lab = lambda r: ", ".join(str(nice(x, r[x])) for x in dims if x != side)
+                for g, s in d.groupby(side) if side else [(None, d)]:
+                    s = s[s.value.notna()]
+                    if s.empty: continue
+                    hi, lo = s.loc[s.value.idxmax()], s.loc[s.value.idxmin()]
+                    st.markdown((f"{nice(side, g)}. " if side else "") + f"Highest: **{lab(hi)}** at {fmt(hi.value)}. Lowest: **{lab(lo)}** at {fmt(lo.value)}.")
                 x, ordered = dims[0], dims[0] in ("week", "hr")
                 second = dims[1] if len(dims) == 2 else None
                 pal = {"night": ui.NIGHT, "day": ui.DAY, "free_delivery": ui.FREE, "control": ui.CONTROL}
@@ -124,5 +129,5 @@ for i, (text, spec, unknown, how) in reversed(list(enumerate(ss.chat))):
                     with st.container(height=360 if len(d) > 8 else "content", border=False): ui.table(*t)
             with st.expander(("Numbers and query" if drawn else "Query") + (" (question read by Claude)" if how == "Claude" else "")):
                 if drawn: ui.table(*t)
-                st.code(sql, language="sql")
+                st.code(sql, language="sql", wrap_lines=True)
 ui.html('<p class="note">The language step can only choose from a fixed list of measures and filters. It cannot write its own SQL or make up a figure. The line above each answer says exactly what was counted.</p>')

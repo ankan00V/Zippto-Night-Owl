@@ -332,3 +332,20 @@ profit margin by city,SELECT avg(margin) FROM orders WHERE week >= 9 GROUP BY ci
 Does Mumbai have more refunds than Bengaluru in rupees?,"SELECT sum(refund_gmv) FROM orders WHERE week >= 9 AND city IN ('Mumbai','Bengaluru') GROUP BY city"
 night losses by week,SELECT sum(margin) FROM orders WHERE week >= 9 AND daypart='night' GROUP BY week
 How many refunds in Mumbai?,SELECT count(*) FROM orders WHERE week >= 9 AND city='Mumbai' AND refund_gmv>0
+which city has the lowest daytime orders but highest nighttime,"SELECT count(*) FROM orders WHERE week >= 9 GROUP BY city, daypart"
+which city has the lowest daytime on-time rate but highest nighttime,"SELECT 100.0*avg(on_time::INT) FROM orders WHERE week >= 9 GROUP BY city, daypart"
+which city has the lowest daytime refund rate but highest nighttime,"SELECT 100.0*sum(refund_gmv)/sum(gmv) FROM orders WHERE week >= 9 GROUP BY city, daypart"
+which city has the lowest daytime rate but highest nighttime,
+which city has high GMV but low margin,
+orders in Mumbai but margin in Hyderabad,
+orders at night but not in Mumbai,
+night orders but only in Mumbai,SELECT count(*) FROM orders WHERE week >= 9 AND daypart='night' AND city='Mumbai'
+cities with low orders but high refunds,
+which store has the most night orders but the worst margin,
+which hour has high orders but low AOV,
+which city has high AOV but few orders,
+low margin but most orders by city,
+best margin and most night orders by store,
+margin by city and week,"SELECT avg(margin) FROM orders WHERE week >= 9 GROUP BY city, week"
+refund rate by day and night in Mumbai,SELECT 100.0*sum(refund_gmv)/sum(gmv) FROM orders WHERE week >= 9 AND city='Mumbai' GROUP BY daypart
+most orders by city and week,"SELECT count(*) FROM orders WHERE week >= 9 GROUP BY city, week"
