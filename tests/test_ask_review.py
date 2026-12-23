@@ -150,7 +150,7 @@ def test_never_confidently_wrong(q, expected):
         assert any(v == pytest.approx(expected, rel=1e-6) for v in values), (spec, values)
 
 
-# 254 more from the last reviewer, each with its own query. No query means the page must say it cannot answer.
+# More from the later reviewers, each with its own query. No query means the page must say it cannot answer.
 with open(ROOT / "tests/ask_questions.csv", newline="") as f:
     MORE = [(r["question"], r["expected_sql"]) for r in csv.DictReader(f)]
 

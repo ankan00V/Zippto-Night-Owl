@@ -253,3 +253,82 @@ How many people used free delivery?,select count(distinct customer_no) from orde
 unique customers at night by city,select count(distinct customer_no) from orders where week>=9 and hr<4 group by city
 customers in the control group,select count(distinct customer_no) from orders where week>=9 and hr<4 and experiment_group='control'
 How long have we had night orders?,
+What percentage of refunds are at night?,
+What share of refunds come from Mumbai?,
+What percentage of refunded orders are night orders?,
+What share of refunded GMV is at night?,
+What percentage of refund value comes from night orders?,
+Share of refunds by city,
+What percentage of on-time orders are at night?,
+What percentage of repeat customers are in Mumbai?,
+Are deliveries slower at night?,SELECT avg(delivered_minutes) FROM orders WHERE week >= 9 GROUP BY daypart
+Are night deliveries slower than day deliveries?,SELECT avg(delivered_minutes) FROM orders WHERE week >= 9 GROUP BY daypart
+Which city has slower deliveries?,SELECT avg(delivered_minutes) FROM orders WHERE week >= 9 GROUP BY city
+Is delivery faster at night?,SELECT avg(delivered_minutes) FROM orders WHERE week >= 9 GROUP BY daypart
+How many rupees did we refund in week 12?,SELECT sum(refund_gmv) FROM orders WHERE week=12
+How many rupees were refunded at night?,SELECT sum(refund_gmv) FROM orders WHERE week >= 9 AND daypart='night'
+refunds in rupees,SELECT sum(refund_gmv) FROM orders WHERE week >= 9
+Rupees refunded by city,SELECT sum(refund_gmv) FROM orders WHERE week >= 9 GROUP BY city
+How many users are in the control group?,
+How many users are in each group?,
+How many customers were in the experiment?,
+number of customers in the free delivery group,
+How many customers only order at night?,
+How many customers ordered every week?,
+night-only customers,
+orders in Mumbai and margin in Hyderabad,
+orders at night and their margin,
+orders by city with margin,
+Mumbai vs all cities AOV,
+Hyderabad vs all cities margin at night,
+Gurugram vs overall on-time rate,
+do nights burn cash?,SELECT avg(margin) FROM orders WHERE week >= 9 AND daypart='night'
+What is our burn per night order?,SELECT avg(margin) FROM orders WHERE week >= 9 AND daypart='night'
+how much cash are nights burning?,SELECT sum(margin) FROM orders WHERE week >= 9 AND daypart='night'
+orders at 14:00,SELECT count(*) FROM orders WHERE week >= 9 AND hr=14
+orders between 22:00 and 02:00,"SELECT count(*) FROM orders WHERE week >= 9 AND hr IN (22,23,0,1)"
+nite orders in hyd,SELECT count(*) FROM orders WHERE week >= 9 AND daypart='night' AND city='Hyderabad'
+night orders in wk 14 in blr,SELECT count(*) FROM orders WHERE week=14 AND daypart='night' AND city='Bengaluru'
+Do free delivery users order more during the day?,SELECT count(*) FROM orders WHERE week >= 9 AND daypart='day' GROUP BY experiment_group
+Do free delivery users have a higher AOV at night?,SELECT avg(gmv) FROM orders WHERE week >= 9 AND daypart='night' GROUP BY experiment_group
+How many night orders came from Bengaluru in week 12?,SELECT count(*) FROM orders WHERE week=12 AND daypart='night' AND city='Bengaluru'
+How many orders did Mumbai have at 2 am?,SELECT count(*) FROM orders WHERE week >= 9 AND hr=2 AND city='Mumbai'
+average basket at night in Gurugram,SELECT avg(gmv) FROM orders WHERE week >= 9 AND daypart='night' AND city='Gurugram'
+What proportion of refunded money was in Bengaluru?,
+Which store is slowest at night?,SELECT avg(delivered_minutes) FROM orders WHERE week >= 9 AND daypart='night' GROUP BY store_id
+GMV in week 10 for the free group at night,SELECT sum(gmv) FROM orders WHERE week=10 AND daypart='night' AND experiment_group='free_delivery'
+how many customers did we lose?,
+Average delivery time in Bengaluru at night,SELECT avg(delivered_minutes) FROM orders WHERE week >= 9 AND daypart='night' AND city='Bengaluru'
+orders at 23:00 in Mumbai,SELECT count(*) FROM orders WHERE week >= 9 AND hr=23 AND city='Mumbai'
+How many people ordered at night but not by day?,
+How many riders work at night?,
+rider cost per night order,
+What percentage of GMV comes from Mumbai?,
+What percentage of customers are in the free group?,
+what fraction of orders is at night in Hyderabad,SELECT 100.0*avg((daypart='night')::INT) FROM orders WHERE week >= 9 AND city='Hyderabad'
+Total discount given at night,SELECT sum(discount) FROM orders WHERE week >= 9 AND daypart='night'
+night margin in Bengaluru vs Hyderabad,"SELECT avg(margin) FROM orders WHERE week >= 9 AND daypart='night' AND city IN ('Bengaluru','Hyderabad') GROUP BY city"
+Is AOV lower at night than in the day?,SELECT avg(gmv) FROM orders WHERE week >= 9 GROUP BY daypart
+orders on 14 November,
+orders last Friday night,
+weekend night orders,
+Which week had the most night orders?,SELECT count(*) FROM orders WHERE week >= 9 AND daypart='night' GROUP BY week
+on time in week 9 vs week 16 at night,"SELECT 100.0*avg(on_time::INT) FROM orders WHERE week IN (9,16) AND daypart='night' GROUP BY week"
+How many orders were refunded at night in Mumbai?,SELECT count(*) FROM orders WHERE week >= 9 AND daypart='night' AND city='Mumbai' AND refund_gmv>0
+average refund amount at night,
+median order value at night,
+profit in Mumbai at night in week 16,SELECT sum(margin) FROM orders WHERE week=16 AND daypart='night' AND city='Mumbai'
+how many orders per customer at night,SELECT count(*)*1.0/count(DISTINCT customer_no) FROM orders WHERE week >= 9 AND daypart='night'
+repeat rate in Mumbai at night,"SELECT 100.0*count(*) FILTER (k>=2)/count(*) FROM (SELECT customer_no, count(*) k FROM orders WHERE week >= 9 AND daypart='night' AND city='Mumbai' GROUP BY 1) WHERE 1=1"
+Should we close Hyderabad?,
+orders per night in Hyderabad,SELECT count(*)/56.0 FROM orders WHERE week >= 9 AND daypart='night' AND city='Hyderabad'
+What share of night orders are from the free delivery group?,
+What percent of orders used a promo code?,
+losses by city at night,SELECT sum(margin) FROM orders WHERE week >= 9 AND daypart='night' GROUP BY city
+Mumbai profit at night,SELECT sum(margin) FROM orders WHERE week >= 9 AND daypart='night' AND city='Mumbai'
+profit per order at night,SELECT avg(margin) FROM orders WHERE week >= 9 AND daypart='night'
+loss per night order,SELECT avg(margin) FROM orders WHERE week >= 9 AND daypart='night'
+profit margin by city,SELECT avg(margin) FROM orders WHERE week >= 9 GROUP BY city
+Does Mumbai have more refunds than Bengaluru in rupees?,"SELECT sum(refund_gmv) FROM orders WHERE week >= 9 AND city IN ('Mumbai','Bengaluru') GROUP BY city"
+night losses by week,SELECT sum(margin) FROM orders WHERE week >= 9 AND daypart='night' GROUP BY week
+How many refunds in Mumbai?,SELECT count(*) FROM orders WHERE week >= 9 AND city='Mumbai' AND refund_gmv>0

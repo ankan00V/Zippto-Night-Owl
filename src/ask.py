@@ -122,11 +122,14 @@ STOP = set("""what whats is are was were the a an of in on at for to by per and 
 get gets got explain much many how which who whose with from during has have had been be than vs versus against compare compared comparison comparing difference
 between their there that this these those they any order orders ordered ordering each every please most least highest lowest best worst top bottom biggest smallest
 largest greatest fewest high low rank ranked ranking place placed placing made make makes making generate generates bring brings take takes come comes happen happens
-across as so go am pm money deliveries delivery rs rupees inr only just please zippto used generated total overall group""".split())
+across as so go came am pm money deliveries delivery rs rupees inr only just please zippto used generated total overall group""".split())
 MAX_CHARS = 400
 NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 COUNT = r"(\d+|" + "|".join(NUM) + ")"
 CLEAN = [  # rewrites that keep the meaning
+    (r"\bhow many (?:rupees|rs|inr)", "how much money"), (r"\brefund(?:s|ed)? in (?:rupees|rs|inr)|\b(?:rupees|rs|inr) refunded", "refund value"),
+    (r"\b(?:deliveries|delivery) (faster|slower|quicker)", r"delivery time \1"), (r"\b(?:faster|slower|quicker) (?:deliveries|delivery)", "delivery time"), (r"\bquicker", "faster"),
+    (r"\bcash", "money"), (r"\b(?:burn|bleed)(?:s|ing|ed)?", "lose"), (r"\bnite", "night"), (r"\bwk", "week"),
     (r"'s\b", ""), (r"\blate[- ]night|\blate at night|\bnight[- ]?time", "night"), (r"\bday[- ]time|\bdaytime", "day"),
     (r"\bwith (?:and|or|vs|versus) without free delivery", "free delivery vs control"),
     (r"\b(?:the )?(?:most|least) (?:profitable|unprofitable) (hour|city|store|week)", r"which \1 margin"),
@@ -141,6 +144,8 @@ CLEAN = [  # rewrites that keep the meaning
     (r"\bdo (?:people|customers|users) (?=order)", ""), (r"\b(?:busiest|quietest)", "orders"),
     (r"(?:\brefund rate )?\brefunded gmv as (?:a )?(?:%|percent(?:age)?|share) of gmv", " refund rate")]
 REFUSE = [  # (pattern, message, whether Claude may still try)
+    (r"(?:how many|number of) (?:users|customers|people)(?: (?:are|were|was|is))?(?: there)? (?:in|on) (?:the |each |every |both )?(?:control|free|treatment|experiment|test|groups?)(?!.*\border)",
+     "I only count customers who ordered, not everyone assigned to a group. See the Free delivery test page.", False),
     (r"duplicat\w*|utc|raw|timestamps?|spellings?|test orders?|cancel\w*", "That is about the raw files, and this page only has the cleaned orders. See Data quality or 12 answers.", False),
     (r"assigned|(?:up)?lift|significan\w*|p-?values?|confidence|statistic\w*", "That needs the experiment statistics. See the Free delivery test page.", False),
     (r"why|will|should|would|could|what if|next (?:day|week|month|quarter|year)|tomorrow|forecast\w*|predict\w*|expect\w*|cause[sd]?|because|reasons?",
@@ -153,6 +158,7 @@ REFUSE = [  # (pattern, message, whether Claude may still try)
 def clean(q: str) -> str:
     q = q[:MAX_CHARS]
     q = re.sub(r"\b(\d{1,2})[:.]00 ?(am|pm)\b", r"\1 \2", q.lower())
+    q = re.sub(r"\b([01]?\d|2[0-3]):00\b", lambda m: f"{int(m[1]) % 12 or 12} {'pm' if int(m[1]) >= 12 else 'am'}", q)
     t = re.sub(r"[?!;:()\"“”]|\.(?!\d)", " ", q.lower().replace("’", "'")).replace(",", " , ")
     t = re.sub(r"\s+", " ", t).replace("discounts , minus", "discounts minus")
     for pat, new in CLEAN:
@@ -291,8 +297,9 @@ def parse_rules(q: str):
     if metric in ("repeat_rate", "orders_per_customer"): take(PEOPLE)
     if metric == "customers": take(r"orders?|deliveries")
     elif has(PEOPLE, left): take(PEOPLE); unknown.append("customers")
-    if (much or total or biggest or has(r"(?:per|each|a|every) week|weekly") and has(LOSE)) and not per_order:
+    if (much or total or biggest or has(r"(?:per|each|a|every) week|weekly") and has(LOSE) or has(r"(?:profits?|loss(?:es)?)(?! margin| per)")) and not per_order:
         metric = {"margin_per_order": "total_margin", "discount_per_order": "total_discount", "refund_count": "refund_value"}.get(metric, metric)
+    if metric == "refund_count" and has("rupees|rs|inr"): metric = "refund_value"
     if spec.get("per_date"):
         metric = {"margin_per_order": "total_margin", "discount_per_order": "total_discount", "aov": "gmv" if has("gmv") else "aov"}.get(metric, metric)
         if metric not in TOTALS and metric is not None: unknown.append("per night" if spec.get("daypart") == "night" else "per day")
@@ -306,7 +313,9 @@ def parse_rules(q: str):
     if total and metric in ("aov", "delivery_minutes"): unknown.append("total")
     if metric == "aov" and has(r"(?:average|avg|mean) (?:gmv|sales) (?:at night |by day )?(?:per|a|each|every) (?:night |day )?(?:week|store|city|hour)"):
         metric = "gmv"; unknown.append("average")
-    if share and metric in ("refund_count", "refund_value"):
+    if share and has(rf"{SHARE} (?:of )?(?:all |the |our )*(?:refunds|refund(?:ed)? (?:orders|gmv|value|amount|money)|(?:on[- ]time (?:orders|deliveries)|repeat customers) (?:are|were|come|came|happen))"):
+        unknown.append("share")  # "what % of refunds are at night" is not the share of night orders refunded
+    elif share and metric in ("refund_count", "refund_value"):
         metric = "refund_rate" if take("gmv|value|sales") else "refunded_share"
     if share and metric is None and has("night share"): metric = "orders"
     # A second measure
@@ -315,7 +324,11 @@ def parse_rules(q: str):
     if metric != "orders" and re.search(r"(?:\band|,|\bwith|\bplus|&|\bvs|\bversus) (?:the |total |number of |how many |night |day )*orders?\b", text) \
             or re.search(r"\borders? (?:and|,|plus|&|with) (?:the |an? |any |total |average |night |day )*(?:gmv|aov|sales|margin|profit|customers|refund|discount|repeat|on[- ]time)", full):
         unknown.append("two measures at once")
+    if metric != "orders" and re.match(rf" (?:(?:show|give|me|the|total|night|day|how many|number of) )*orders? .*?(?:,|\band\b|\bwith\b|\bplus\b|&) .*?(?<![\w-])(?:{'|'.join(p for _, p in METRIC_WORDS[:-1])})(?!\w)", full):
+        unknown.append("two measures at once")  # "orders in Mumbai and margin in Hyderabad"
     if metric in ("orders", "customers") and take(MAKE) and has(r"money"): unknown.append("money")
+    if metric == "customers" and (m := re.search(r"\b(?:only|just|every (?:week|hour|city|store))\b", full)): unknown.append(m[0])
+    if has(r"(?:vs|versus|against|than|compared (?:to|with)) (?:the |our )?(?:all|overall|total|average|city average)"): unknown.append("comparing with the total")
 
     # Filters
     cities = [c for c, p in ALIAS.items() if take(p)]
@@ -340,7 +353,8 @@ def parse_rules(q: str):
     if m := take(r"better|worse|higher|lower|more|less|fewer|faster|slower|bigger|smaller|cheaper|greater"):
         # "Is on-time better at night?" needs the other side as well
         if not dims:
-            if len(cities) == 1 and not (night or day): cities = []; dims.append("city")
+            if spec.get("experiment_group") and not cities: spec.pop("experiment_group"); dims.append("experiment_group")
+            elif len(cities) == 1 and not (night or day): cities = []; dims.append("city")
             elif not cities and (night or day): spec.pop("daypart"); dims.append("daypart")
             else: unknown.append(m[0])
     if many and metric not in ("orders", "customers", "refund_count", "orders_per_customer", None): unknown.append("how many")
