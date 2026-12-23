@@ -57,3 +57,15 @@ def test_converted_clock_matches_native_ist(con):
     d = con.sql("""SELECT hr, count(*) FILTER (source_system='app') a, count(*) FILTER (source_system='legacy_pos') b
                    FROM clean_orders WHERE since_launch GROUP BY hr""").df()
     assert (d.a / d.a.sum() - d.b / d.b.sum()).abs().max() < 0.005
+
+
+def test_detectable_lift(con):
+    """The report says how small a lift one week could show. Recompute it from the orders, counting users with none as zero."""
+    import json
+    x = json.loads((Path(__file__).resolve().parents[1] / "outputs/experiment.json").read_text())
+    n1, n0 = x["users"]["free"], x["users"]["control"]
+    for key, weeks in (("one_week", "week = 16"), ("two_weeks", "week >= 15"), ("eight_weeks", "week >= 9")):
+        s, s2 = con.execute(f"""SELECT sum(k), sum(k * k) FROM (SELECT count(*) AS k FROM fct_orders
+            WHERE daypart = 'night' AND experiment_group = 'control' AND {weeks} GROUP BY customer_id)""").fetchall()[0]
+        mean, var = s / n0, (s2 - s * s / n0) / (n0 - 1)
+        assert x["detectable_lift"][key] == pytest.approx(100 * 2.80159 * (var * (1 / n1 + 1 / n0)) ** .5 / mean, rel=1e-4)

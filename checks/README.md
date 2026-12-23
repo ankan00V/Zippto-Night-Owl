@@ -1,6 +1,6 @@
 # How this work was checked
 
-Fourteen separate AI agents checked this project in five rounds. None of them was a person, so shared blind spots are possible.
+Eighteen separate AI agents checked this project in six rounds. None of them was a person, so shared blind spots are possible.
 
 ## Round 1: rebuild it without seeing our answers
 
@@ -21,7 +21,7 @@ One agent recomputed the numbers from the raw files. One tested the dashboard, c
 | The report said three stores beat four on every way of counting. That is false if fewer than 77% of orders stay | The report and the Decision page now show the crossover and the result if no order moves |
 | Two-store options scored higher in our own model and were not mentioned | They are in the report, with the reason not to start there |
 | The chat dropped words such as "share" and "not" and answered a different question | Such words now change the query, get a refusal, or are named in a warning |
-| The memo's break-even used modelled demand but called it "today's" | It now uses actual orders |
+| The memo's break-even used modelled demand but called it "today's" | It now uses actual orders. Round 6 changed this again |
 | A store's "covered its costs" count was wrong when one test group was selected | The count is only shown for all orders |
 | The refund row in the data quality table mixed counts before and after removing duplicates | Both now count raw rows |
 
@@ -58,3 +58,17 @@ The report was cut down on 23 December to make it easier to read. Three agents t
 | Equal on-time rates in the two test groups were offered as proof that free orders did not slow the shared riders. A shared slowdown would hit both groups alike | It now compares the quietest and busiest store-nights: 80.4% and 79.5% on time |
 | The data quality page gave two counts for the same issue without saying why | It now says one is before duplicates are removed |
 | The page numbers in the README were out of date | Corrected, and now covered by a test |
+
+## Round 6: the last check before submitting, 23 December
+
+The project was rebuilt from the raw files in a fresh copy of the repo, following the README line by line. Every order, every answer and all text in both PDFs came out the same. The only change was the order of one list that had no sort, and it now has one.
+
+Three agents then reviewed the result: one recomputed the memo and report from the raw files, one reviewed the experiment as a statistician, and one marked it as a judge. A fourth tried to disprove what they found. The numbers held. These were fixed:
+
+| Problem | Fix |
+|---|---|
+| The memo said the plan breaks even at 66% of today's orders, while its 90% and 75% cases are shares of the orders expected once everyone pays. On that base the figure is 70% | The memo now uses the same base throughout |
+| The report did not say how small a lift one week of data can show, so week 16 could be read as proof of no effect | Page 6 now says a single week shows only lifts of about 11% or more. Simulations gave the expected 80% power at that size |
+| The Decision page title stated the plan's profit as a fact | It now says "could" |
+| The dashboard called the split fair and the report called it mostly fair | Both now say mostly, and why |
+| Nothing said that the p-values are corrected for seven tests and the intervals are not | Both the report and the dashboard now do |

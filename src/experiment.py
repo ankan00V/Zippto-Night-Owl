@@ -129,6 +129,11 @@ def main():
     # 5. Novelty. Lift each week, then one test: does the gap shrink with time?
     #    The slope is computed inside each user first, so repeated weeks are not treated as independent.
     weeks = list(range(9, 17))
+    # Smallest lift each window could reliably show: 80% power, 5% two-sided, users as units
+    def detectable(c):
+        se = c.std() * np.sqrt(1 / len(T) + 1 / len(C))
+        return 100 * (stats.norm.ppf(.975) + stats.norm.ppf(.8)) * se / c.mean()
+    res["detectable_lift"] = dict(one_week=detectable(C["w16"]), two_weeks=detectable(C["w15"] + C["w16"]), eight_weeks=detectable(sum(C[f"w{w}"] for w in weeks)))
     res["weekly"] = [dict(week=w, **diff(T[f"w{w}"], C[f"w{w}"])) for w in weeks]
     x = np.array(weeks) - np.mean(weeks)
     slope = u[[f"w{w}" for w in weeks]].values @ x / (x**2).sum()

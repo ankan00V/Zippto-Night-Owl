@@ -1,4 +1,5 @@
 """The PDFs say what the queries say. Each query is run again here and its result is looked for in the report text."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -71,3 +72,12 @@ def test_readme_points_to_the_right_pages(report, module, heads):
     listed = [int(n) for n in re.findall(r"\d+", row.split("|")[2])]
     assert listed == [next(i for i, p in enumerate(report, 1) if h in p[:400]) for h in heads]
     assert f"Full report, {len(report)} pages" in readme
+
+
+def test_memo_break_even_uses_the_same_base_as_its_scenarios(report):
+    """A straight line through the memo's 90% and 75% cases must reach zero at the share the memo names."""
+    p3 = json.loads((ROOT / "outputs/economics.json").read_text())["plan3"]
+    at = {r["keep"]: r["margin"] for r in p3["by_keep"]}
+    zero = 75 - at[.75] * 15 / (at[.9] - at[.75])
+    assert zero == pytest.approx(p3["breakeven_keep"], abs=.1)
+    assert f"fewerthan{zero:.0f}%ofordersstay" in report[0]

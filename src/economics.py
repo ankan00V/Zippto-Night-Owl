@@ -150,7 +150,7 @@ def main():
     wk = [f"w{w}" for w in range(9, 17)]
     res["retention"] = {g: [100 * (d.loc[d.w9 > 0, w] > 0).mean() for w in wk] for g, d in (("free", u[u.t]), ("control", u[~u.t]))}
     res["base_active"] = {g: [100 * (d.loc[d.night_orders > 0, w] > 0).mean() for w in wk] for g, d in (("free", u[u.t]), ("control", u[~u.t]))}
-    res["max_orders_store_night"] = q("SELECT city, max(orders) mx, min(orders) mn, median(orders) md, quantile_cont(orders, .95) p95 FROM store_nights GROUP BY 1").to_dict("records")
+    res["max_orders_store_night"] = q("SELECT city, max(orders) mx, min(orders) mn, median(orders) md, quantile_cont(orders, .95) p95 FROM store_nights GROUP BY 1 ORDER BY 1").to_dict("records")
     res["_ot"] = {r[0]: float(r[1]) for r in con.execute("""SELECT experiment_group, 100.0*avg(on_time::INT) FROM fct_orders WHERE daypart='night' GROUP BY 1""").fetchall()}
     (ROOT / "outputs/economics.json").write_text(json.dumps(res, indent=1, default=float))
     return res
