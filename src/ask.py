@@ -5,7 +5,9 @@ groupings and filters below. Two ways to fill the spec:
   1. parse_rules(): keyword rules. No API key, no cost, always available.
   2. parse_claude(): Claude with a structured output, for looser phrasing. Used only if a key is set.
 """
+import difflib
 import re
+import unicodedata
 from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, model_validator
 
@@ -156,7 +158,7 @@ REFUSE = [  # (pattern, message, whether Claude may still try)
 
 
 def clean(q: str) -> str:
-    q = q[:MAX_CHARS]
+    q = unicodedata.normalize("NFKC", q[:MAX_CHARS])
     q = re.sub(r"\b(\d{1,2})[:.]00 ?(am|pm)\b", r"\1 \2", q.lower())
     q = re.sub(r"\b([01]?\d|2[0-3]):00\b", lambda m: f"{int(m[1]) % 12 or 12} {'pm' if int(m[1]) >= 12 else 'am'}", q)
     t = re.sub(r"[?!;:()\"“”]|\.(?!\d)", " ", q.lower().replace("’", "'")).replace(",", " , ")
@@ -166,8 +168,35 @@ def clean(q: str) -> str:
     return " " + re.sub(r"\s+", " ", t).strip(" ,") + " "
 
 
+HELLO = r"(?:(?:hi|hello|hey|namaste|good (?:morning|afternoon|evening)|help(?: me)?|thanks|thank you|ok|okay)(?: there)?|(?:what|how) (?:can|do|should) (?:you|i) (?:do|ask|answer|use this)|(?:who|what) are you|are you (?:an? )?(?:ai|bot|robot|human|chatgpt|llm)|how does this work)"
+# Common words a visitor may misspell. Only a word the rules could not use is ever compared with these.
+VOCAB = """orders margin refund refunds discount customers average delivery deliveries bengaluru bangalore mumbai gurugram gurgaon hyderabad night nights control
+basket repeat weeks stores cities highest lowest profit""".split()
+
+
+def spell(q, unknown):
+    """(question with clear spelling mistakes put right, note that says so). The note is empty if nothing changed."""
+    said, fixed = [], clean(q)
+    for w in unknown:
+        if len(w) < 4 or w == "stories" or not w.isascii() or not w.isalpha(): continue
+        near = [v for v in VOCAB if v[0] == w[0] and abs(len(v) - len(w)) <= 1 and (sorted(v) == sorted(w) or difflib.SequenceMatcher(None, w, v).ratio() >= .84)]
+        if near:
+            best = max(near, key=lambda v: difflib.SequenceMatcher(None, w, v).ratio())
+            fixed = re.sub(rf"\b{w}\b", best, fixed)
+            said.append(f'"{w}" as "{best}"')
+    return (fixed.strip(), f"I read {' and '.join(said)}.") if said else (q, "")
+
+
+def parts(unknown):
+    """The unused words as a short list."""
+    short = [w if len(w) <= 60 else w[:30] + "…" for w in unknown]
+    return ", ".join(short[:6]) + (f" and {len(short) - 6} more" if len(short) > 6 else "")
+
+
 def refusal(q: str):
     """(message, whether Claude may still try) for questions the rules must not answer, else None."""
+    if re.fullmatch(HELLO, re.sub(r"[^\w ]", "", q[:MAX_CHARS].lower()).strip()):
+        return "I turn a question into a query on the cleaned orders. Try \"margin by city at night\", \"orders by week in Mumbai\" or \"refund rate by store\".", False
     t = re.sub(r"\bgmv minus refunds\b", " ", clean(q))
     return next(((msg, retry) for p, msg, retry in REFUSE if re.search(rf"(?<![\w-])(?:{p})(?![\w])", t)), None)
 
@@ -176,7 +205,9 @@ def hint(unknown):
     """What to say when no measure was found."""
     if {"rate", "rates"} & set(unknown):
         return "Which rate do you mean? I have the on-time rate, the refund rate and the repeat rate. For example, \"on-time rate by city, day and night\"."
-    return f"I did not understand: {', '.join(unknown)}." if unknown else "I need a measure to look up."
+    if any(not w.isascii() for w in unknown):
+        return "I can only read questions in English."
+    return f"I did not understand: {parts(unknown)}." if unknown else "I need a measure to look up."
 
 
 def parse_rules(q: str):
@@ -385,6 +416,7 @@ def parse_rules(q: str):
     elif best and (not dims or has(rf"(?:{best[0].strip()}) (?:night |day |single |gmv )*(?:order|basket)(?! (?:values?|sizes?|volumes?|counts?|numbers?))")): unknown.append(best[0].strip())
 
     unknown += [x for x in re.findall(r"[a-z]{2,}|\d+", left) if x not in STOP]
+    unknown += [x for x in left.split() if any(c.isalpha() and not c.isascii() for c in x)]  # other scripts, such as Hindi
     if metric is None:
         return None, list(dict.fromkeys(unknown))
     dims = [d for d in dict.fromkeys(dims) if not (d == "daypart" and spec.get("daypart"))]
