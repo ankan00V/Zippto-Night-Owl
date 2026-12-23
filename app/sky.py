@@ -14,7 +14,7 @@ CSS = """
   font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif; letter-spacing: -.01em}
 canvas, svg {position: absolute; inset: 0; width: 100%; height: 100%; display: block} svg {pointer-events: none}
 .copy {position: absolute; left: 30px; top: 28px; z-index: 1; width: min(54%, 660px); color: #fff; pointer-events: none}
-.sky.dayonly .copy {width: min(60%, 700px)} .sky.dayonly::after {content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 12% 8%, rgba(14,42,170,.88) 25%, rgba(14,42,170,0) 100%)}
+.sky.dayonly .copy {width: min(60%, 700px)} .sky.dayonly svg {z-index: 1} .sky.dayonly::after {content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 12% 8%, rgba(14,42,170,.88) 25%, rgba(14,42,170,0) 100%)}
 p {margin: 0} .who {font-size: 15px; font-weight: 500; opacity: .86} @media (max-width: 999px) {.who::before {content: 'Zippto Night Owl. '}}
 .say {font-family: Newsreader, 'Iowan Old Style', Georgia, serif; font-weight: 320; font-size: clamp(38px, 4.5vw, 62px); line-height: .98; letter-spacing: -.042em; margin: 14px 0 14px -2px}
 .say span {display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.1em} .say i {display: block; font-style: normal}

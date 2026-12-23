@@ -22,7 +22,7 @@ with ui.panel("chart", "Night orders, actual and forecast"):
     f.add_annotation(x="2026-11-23", y=1, yref="paper", text="Forecast", showarrow=False, xanchor="left", xshift=6)
     f.update_yaxes(rangemode="tozero")
     f.update_xaxes(tickformat="%-d %b")
-    ui.show(f, "fc")
+    ui.show(f, "fc", alt=f"Night orders each night, then a four-week forecast of about {r['total']['mean'] / 28:,.0f} a night.")
 a, b = st.columns(2, gap="small")
 with a, ui.panel("weeks", "By week"):
     ui.table([dict(w=f"Week {x['week']}", m=f"{x['mean']:,.0f}", r=f"{x['lo']:,.0f} to {x['hi']:,.0f}") for x in r["weekly"]] +

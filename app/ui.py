@@ -105,7 +105,7 @@ h2 {{font-weight: 380 !important; letter-spacing: -.03em; font-size: 1.6rem !imp
 .row {{display: grid; grid-template-columns: minmax(0, 15.2rem) minmax(0, 1fr) 4.9rem; column-gap: 1rem; align-items: center; min-height: 3.05rem; border-top: 1px solid {GRID}; color: {INK}; font-size: .98rem; line-height: 1.3}} .row:first-child, .row.cap + .row {{border-top: 0}}
 .row > b {{text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap}}
 .tr {{position: relative; align-self: stretch}} .tr i {{position: absolute; top: 50%}}
-.tr .z {{top: 0; bottom: 0; width: 1px; background: #A9AFBE}} .tr .bg {{left: 0; right: 0; height: 16px; margin-top: -8px; background: {WASH}}} .tr .br {{height: 16px; margin-top: -8px}} .tr .iv {{height: 4px; margin-top: -2px; opacity: .38}}
+.tr .z {{top: 0; bottom: 0; width: 1px; background: #A9AFBE}} .tr .bg {{left: 0; right: 0; height: 16px; margin-top: -8px; background: {WASH}}} .tr .br {{height: 16px; margin-top: -8px}} .tr .iv {{height: 4px; margin-top: -2px; opacity: .6}}
 .tr .pt {{width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; border: 2px solid #fff}} .tr .mk {{width: 2px; height: 28px; margin: -14px 0 0 -1px; background: {INK}}}
 .row.cap {{min-height: 1.7rem; font-size: .86rem; color: {MUTED}}} .row.cap span {{position: absolute; bottom: .1rem; transform: translateX(-50%); white-space: nowrap}}
 .tr[data-tip]:hover::after {{content: attr(data-tip); position: absolute; z-index: 5; left: 50%; bottom: calc(100% - .5rem); transform: translateX(-50%); width: max-content; max-width: 17rem; background: #fff; border: 1px solid {LINE}; padding: .45rem .65rem; font-size: .88rem; line-height: 1.4; box-shadow: 0 4px 14px rgba(18,30,80,.12)}}
@@ -136,8 +136,9 @@ table.t .n + td:not(.n), table.t .n + th:not(.n) {{padding-left: 1.4rem}}
 :is(a, button, summary, [role=radio], [role=slider]):focus-visible {{outline: 2px solid {NIGHT} !important; outline-offset: 2px}}
 [data-testid="stMain"], [data-testid="stMain"]:focus-visible {{outline: none !important; box-shadow: none}}
 @media (max-width: 1100px) {{.kpis {{grid-template-columns: repeat(3, 1fr)}}}}
+@media (max-width: 1000px) {{.st-key-panel_filters [data-testid="stHorizontalBlock"] {{flex-wrap: wrap}} .st-key-panel_filters [data-testid="stColumn"] {{flex: 1 1 40%; min-width: 40%}}}}
 @media (max-width: 900px) {{.block-container {{padding: 4.4rem .8rem 3rem}} .st-key-head {{padding: .8rem 0 .7rem}} .kpi .v {{font-size: 1.75rem}} .verdict {{font-size: 1.3rem}}}}
-@media (max-width: 640px) {{.kpis {{grid-template-columns: repeat(2, 1fr)}} .kpi {{padding: .85rem .8rem .7rem}} .kpi .v {{font-size: 1.6rem}} .kpis + .foot {{padding: .7rem .8rem}}
+@media (max-width: 640px) {{.st-key-panel_filters [data-testid="stColumn"] {{min-width: 100%}} .kpis {{grid-template-columns: repeat(2, 1fr)}} .kpi {{padding: .85rem .8rem .7rem}} .kpi .v {{font-size: 1.6rem}} .kpis + .foot {{padding: .7rem .8rem}}
   [class*="st-key-panel_"] {{padding: 1rem}} [class*="st-key-head_"] {{width: calc(100% + 2rem) !important; margin: -1rem -1rem .1rem; padding: .9rem 1rem .85rem}} [class*="st-key-statement"] {{padding: 1.3rem 1.1rem}} [data-testid="stExpander"] summary {{padding: .8rem 1rem}} [data-testid="stExpanderDetails"] {{padding: .2rem 1rem 1rem}}
   .st-key-panel_answers {{padding: 0}} .st-key-panel_answers [data-testid="stColumn"] {{padding: .8rem 1rem .7rem}} .st-key-panel_answers [data-testid="stColumn"]:first-child {{border-right: 0}}
   [data-testid="stButtonGroup"] > div {{gap: 1rem}} table.stack thead {{display: none}} table.stack tr {{display: block; border-bottom: 1px solid {GRID}; padding: .7rem 0}} table.stack tbody tr:last-child {{border-bottom: 0}} table.stack td, table.stack .n, table.stack .n + td:not(.n) {{display: flex; justify-content: space-between; gap: 1.2rem; border: 0; padding: .16rem 0; text-align: right; white-space: normal}}
@@ -184,7 +185,7 @@ def table(rows, cols, num=(), stack=False):
 def rows_chart(rows, bars=False, caption=None):
     """One line per item: name, mark, value. A dot with its interval, or a bar.
 
-    rows: dicts with label, value (text), x, and optionally lo, hi, color, mark (a tick on the bar), hover.
+    rows: dicts with label, value (text), x, and optionally lo, hi, color, mark (a tick on the bar), hollow (a ring, not a dot), hover.
     caption: (x, text) printed above the marks, to name the zero line or the tick.
     """
     xs = [v for r in rows for v in (r["x"], r.get("lo"), r.get("hi"), r.get("mark"), 0) if v is not None]
@@ -205,7 +206,8 @@ def rows_chart(rows, bars=False, caption=None):
         if not bars:
             if r.get("lo") is not None:
                 marks += bar("iv", r["lo"], r["hi"], col)
-            marks += f'<i class="pt" style="left:{at(r["x"]):.2f}%;background:{col}"></i>'
+            fill = f"background:#fff;box-shadow:inset 0 0 0 2.5px {col}" if r.get("hollow") else f"background:{col}"
+            marks += f'<i class="pt" style="left:{at(r["x"]):.2f}%;{fill}"></i>'
         if r.get("mark") is not None:
             marks += f'<i class="mk" style="left:{at(r["mark"]):.2f}%"></i>'
         out += f'<div class="row"><div>{r["label"]}</div><div class="tr" data-tip="{r.get("hover", r["value"])}">{marks}</div><b>{r["value"]}</b></div>'

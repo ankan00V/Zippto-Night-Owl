@@ -112,7 +112,7 @@ for i, (text, spec, unknown, how) in reversed(list(enumerate(ss.chat))):
                             f.add_bar(marker_color=col, width=.3 if second is None else None, **kw)
                     f.update_yaxes(ticksuffix="%" if kind == "pct" else "")
                     if kind.startswith("inr"): ui.rupee_axis(f, d.value)
-                    ui.show(f, f"ask{i}")
+                    ui.show(f, f"ask{i}", alt=f"{name}: {ask.describe(spec)}.")
                     drawn = True
                 t = d.copy()
                 for x in dims: t[x] = [nice(x, v) for v in t[x]]

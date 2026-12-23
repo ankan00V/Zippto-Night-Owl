@@ -19,7 +19,7 @@ with L, ui.panel("plan", "The plan"):
     stores = {x: c[i].number_input(x, 0, 4, default[x], key=f"n_{x}") for i, x in enumerate(ui.CITIES)}
     keep = st.slider("Demand kept in a city that closes some stores", 40, 100, 90, 5, format="%d%%",
                      help="An assumption. Nobody has tried running fewer night stores. If no order moves, a city keeps 75% with three stores, 50% with two and 25% with one. The hint that orders do move: a customer's next night order goes to the same store 25% of the time, which is what chance gives with four stores.") / 100
-    react = st.selectbox("How customers react to the fee", ["As the 8-week test measured", "No reaction, as in week 16"])
+    react = st.selectbox("How customers react to the fee", ["As the test measured", "None, as in week 16"])
     with st.expander("Stricter accounting"):
         fd = st.checkbox("Zippto pays promo discounts in full", help="The cost sheet charges only 22% of each discount.")
         rf = st.checkbox("Refunded orders lose their full value", help="The cost sheet leaves refunds out of margin.")
@@ -31,9 +31,10 @@ total = r.total.sum() if len(r) else 0.0
 ran = ui.q(f"SELECT sum(margin - {0.78 if fd else 0} * discount - {1 if rf else 0} * refund_gmv)::DOUBLE AS m FROM orders WHERE daypart = 'night'").m[0]
 with R:
     with st.container(key="statement", height="stretch"):
-        head = f"This plan {'makes' if total >= 0 else 'loses'} {inr(abs(total)).replace(" ", "&nbsp;")} over 8&nbsp;weeks." if len(r) else "Nights are closed everywhere."
-        ui.html(f'<p class="say">{head}</p><p class="sub">Nights as they ran lost {inr(-ran)} in the same period, so this plan is {inr(abs(total - ran))} '
-                f'{"better" if total >= ran else "worse"}. Demand comes from the control group, scaled to all 42,000 users.</p>')
+        head = f"This plan {'would make' if total >= 0 else 'would lose'} {inr(abs(total)).replace(" ", "&nbsp;")} over 8&nbsp;weeks." if len(r) else "Nights are closed everywhere."
+        ui.html(f'<p class="say">{head}</p><p class="sub">Nights as they ran lost {inr(-ran)} in the same period, so this plan would be {inr(abs(total - ran))} '
+                f'{"better" if total >= ran else "worse"}. Demand comes from the control group, scaled to all 42,000 users.'
+                + (f' It assumes {keep:.0%} of orders stay where stores close, which nobody has tested.' if any(0 < n < 4 for n in stores.values()) else '') + '</p>')
     if len(r):
         with ui.panel("even", "Orders per store per night, against break-even", height="content"):
             fin = r.breakeven[np.isfinite(r.breakeven)]
@@ -60,11 +61,13 @@ with a, ui.panel("sure", "How sure are we?", "Result over 8 weeks with a 95% int
     ui.rows_chart([dict(label=n, value=inr(x["margin"]), x=x["margin"], lo=x.get("lo"), hi=x.get("hi"), color=hue(x["margin"]),
                         hover=(f"95% interval {inr(x['lo'])} to {inr(x['hi'])}" if "lo" in x else "Observed")) for n, x in plans], caption=(0, "₹0"))
 with b, ui.panel("stores", "How many night stores?", f"The dot is 90% of orders staying. The line runs from none of the displaced orders moving to all. Three beat four if {P3['beats_four_above']:.0f}% stay."):
-    pick = [x for x in o if x["keep90"] is None or x["load90"][x["cities"][0]] < 80 and not (x["cities"][0] == "Gurugram" and x["stores"] == 3)]
+    pick = [x for x in o if x["stores"] > 1]  # one store each would need more orders a night than any store has handled
+    two, one = next(x for x in o if x["stores"] == 2)["load90"], min(v for x in o if x["stores"] == 1 for v in x["load90"].values())
     at = lambda x: x["none_move"] if x["keep90"] is None else x["keep90"]
     ui.rows_chart([dict(label=f"{' and '.join(x['cities'])}, {x['stores']} each", value=inr(at(x)), x=at(x), lo=x["none_move"], hi=x["all_move"], color=hue(at(x)),
                         hover=f"{inr(x['none_move'])} if no order moves, {inr(x['all_move'])} if all do") for x in pick], caption=(0, "₹0"))
-    ui.html('<p class="note">Two each could earn more, but every store would have to carry more orders a night than almost any has managed. If three hold up, two is the next test.</p>')
+    ui.html(f'<p class="note">One store per city is left out, because it would need {one:.0f} or more orders a night and the busiest night so far is {max(x["mx"] for x in X["max_orders_store_night"])}. '
+            f'Two each in Bengaluru and Mumbai could earn more, but would need {two["Bengaluru"]:.0f} and {two["Mumbai"]:.0f}. If three hold up, two is the next test.</p>')
 
 a, b = st.columns(2, gap="small")
 worst = X["bases"][-1]

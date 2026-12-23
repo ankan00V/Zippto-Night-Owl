@@ -82,7 +82,7 @@ with left, ui.panel("trend", "Week by week"):
     f.update_xaxes(dtick=1 if w1 - w0 < 9 else 2, title_text="Week")
     if m in ("GMV", "Margin per order", "Average order value"): ui.rupee_axis(f, t.v)
     else: f.update_yaxes(rangemode="tozero", ticksuffix="%" if m == "On time" else "")
-    ui.show(f, "trend")
+    ui.show(f, "trend", alt=f"{m} by week, weeks {w0} to {w1}, split into night and day.")
 
 with right:
     ss = st.session_state
@@ -128,10 +128,11 @@ with side:
                       hovertemplate="<b>%{y}</b><br>%{text} per order<br>%{customdata[0]:,} orders, %{customdata[1]:.1f} per store per " + part.lower() + " in this view<br>%{customdata[2]} in total<extra></extra>")
             f.add_vline(x=0, line_color=ui.INK, line_width=1)
             span = max(abs(r.margin.min()), abs(r.margin.max()), 1)
-            f.update_xaxes(showgrid=False, showticklabels=False, range=[min(0, r.margin.min()) - .3 * span, max(0, r.margin.max()) + .22 * span])
+            f.update_xaxes(showgrid=False, showticklabels=False, range=[min(0, r.margin.min()) - .4 * span, max(0, r.margin.max()) + .22 * span])
             f.update_yaxes(showgrid=False, tickfont=dict(color=ui.INK, size=14), type="category")
             kc, kp = f"drill_{lvl_city}_{part}", f"pick_{lvl_city}_{part}"
-            ui.show(f, kc, on_select=lambda: picked(kc, True), selection_mode="points")
+            ui.show(f, kc, on_select=lambda: picked(kc, True), selection_mode="points",
+                    alt=f"Margin per {part.lower()} order by {'store' if lvl_city else 'city'}. " + " ".join(f"{n} {inr(v, 1)}." for n, v in zip(r.x, r.margin)))
             st.selectbox("Open", sorted(r.x), index=None, placeholder="Select a bar, or choose a " + ("store" if lvl_city else "city") + " here", label_visibility="collapsed", key=kp, on_change=picked, args=(kp, False))
     else:
         r = q(f"SELECT order_date AS d, count(*) AS n, avg(margin)::DOUBLE AS margin, sum(margin)::DOUBLE AS total FROM orders WHERE {P} GROUP BY 1 ORDER BY 1")
@@ -143,7 +144,7 @@ with side:
                       hovertemplate="%{x|%a %d %b}<br><b>%{customdata[1]}</b> margin<br>%{customdata[0]} orders<extra></extra>")
             f.add_hline(y=0, line_color=ui.INK, line_width=1)
             ui.rupee_axis(f, r.total)
-            ui.show(f, "store_days")
+            ui.show(f, "store_days", alt=f"Margin earned each {part.lower()} at store {lvl_store}.")
             note = f"Margin earned each {part.lower()}."
             if group == "Both groups" and not bands:
                 note += f" This store covered its costs on {int((r.total > 0).sum())} of {len(r)} {part.lower()}s."
