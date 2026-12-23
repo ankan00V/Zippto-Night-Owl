@@ -65,63 +65,64 @@ FMT = {"int": lambda v: f"{int(v):,}", "inr0": ui.inr, "inr2": lambda v: ui.inr(
 nice = lambda d, v: ("No code" if v is None or v != v else ui.GROUPS.get(v, v) if d == "experiment_group" else f"{int(v):02d}:00" if d == "hr" else f"Week {int(v)}" if d == "week" else str(v).capitalize() if d == "daypart" else ("Since launch" if v else "Before launch") if d == "since_launch" else v)
 
 for i, (text, spec, unknown, how) in reversed(list(enumerate(ss.chat))):
-    with st.chat_message("user", avatar=":material/person:"):
-        st.write(text)
-    with st.chat_message("assistant", avatar=":material/bedtime:"):
-        if spec is None:
-            why = unknown if isinstance(unknown, str) else f"I did not understand: {', '.join(unknown)}." if unknown else "I need a measure to look up."
-            st.write(why)
-            if not isinstance(unknown, str):
-                st.write("Name a measure such as orders, GMV, margin, on-time, refund rate or repeat rate, then a city, week or hour if you want one.")
-            continue
-        sql = ask.to_sql(spec)
-        d = ui.q(sql)
-        name, _, kind = ask.METRICS[spec.metric]
-        if spec.per_date: name += " per night" if spec.daypart == "night" else " per day"
-        fmt, dims = (lambda v: f"{v:,.1f}") if spec.per_date and kind == "int" else FMT[kind], list(dict.fromkeys(spec.group_by))[:2]
-        if unknown:
-            st.warning(f"I could not use this part: {', '.join(unknown)}. So this may not be what you asked. It shows only {ask.describe(spec)}.", icon=":material/help:")
-        else:
-            st.caption(f"Showing {ask.describe(spec)}.")
-        if d.empty or d.value.isna().all() or not d.value.any():
-            shut = spec.hours and set(spec.hours) <= {4, 5}
-            st.write("No orders are placed between 4 AM and 6 AM." if shut else "No orders match that. Night orders only exist from week 9.")
-            continue
-        drawn, t = False, None
-        if not dims:
-            st.markdown(fmt(d.value[0]) if unknown else f"### {fmt(d.value[0])}")
-        else:
-            hi, lo = d.loc[d.value.idxmax()], d.loc[d.value.idxmin()]
-            lab = lambda r: ", ".join(str(nice(x, r[x])) for x in dims)
-            st.markdown(f"Highest: **{lab(hi)}** at {fmt(hi.value)}. Lowest: **{lab(lo)}** at {fmt(lo.value)}.")
-            x, ordered = dims[0], dims[0] in ("week", "hr")
-            second = dims[1] if len(dims) == 2 else None
-            pal = {"night": ui.NIGHT, "day": ui.DAY, "free_delivery": ui.FREE, "control": ui.CONTROL}
-            if second is None or d[second].isin(pal).all():
-                f = ui.fig(300)
-                parts = [(None, d)] if second is None else list(d.groupby(second))
-                if second: ui.key(*[(nice(second, g), pal[g]) for g, _ in parts])
-                for g, s in parts:
-                    col = pal.get(g, ui.NIGHT)
-                    kw = dict(x=[nice(x, v) for v in s[x]], y=s.value, customdata=[fmt(v) for v in s.value], hovertemplate="%{x}<br><b>%{customdata}</b><extra></extra>")
-                    if ordered:
-                        f.add_scatter(mode="lines+markers", line=dict(color=col, width=2), marker=dict(size=8, color=col), **kw)
-                        f.update_yaxes(rangemode="tozero")
-                    else:
-                        f.add_bar(marker_color=col, width=.3 if second is None else None, **kw)
-                f.update_yaxes(ticksuffix="%" if kind == "pct" else "")
-                if kind.startswith("inr"): ui.rupee_axis(f, d.value)
-                ui.show(f, f"ask{i}")
-                drawn = True
-            t = d.copy()
-            for x in dims: t[x] = [nice(x, v) for v in t[x]]
-            t["value"] = [fmt(v) for v in d.value]
-            if "orders" in t: t["orders"] = [f"{int(v):,}" for v in t.orders]
-            heads = {c: {**ask.DIMS, "value": name, "orders": "Orders"}.get(c, c) for c in t.columns if not (c == "orders" and name == "Orders")}
-            t = (t.to_dict("records"), heads, [c for c in heads if c not in dims])
-            if not drawn:
-                with st.container(height=360 if len(d) > 8 else "content", border=False): ui.table(*t)
-        with st.expander(("Numbers and query" if drawn else "Query") + (" (question read by Claude)" if how == "Claude" else "")):
-            if drawn: ui.table(*t)
-            st.code(sql, language="sql")
+    with ui.panel(f"ask{i}"):
+        with st.container(key=f"head_ask{i}"), st.chat_message("user", avatar=":material/person:"):
+            st.write(text)
+        with st.chat_message("assistant", avatar=":material/bedtime:"):
+            if spec is None:
+                why = unknown if isinstance(unknown, str) else f"I did not understand: {', '.join(unknown)}." if unknown else "I need a measure to look up."
+                st.write(why)
+                if not isinstance(unknown, str):
+                    st.write("Name a measure such as orders, GMV, margin, on-time, refund rate or repeat rate, then a city, week or hour if you want one.")
+                continue
+            sql = ask.to_sql(spec)
+            d = ui.q(sql)
+            name, _, kind = ask.METRICS[spec.metric]
+            if spec.per_date: name += " per night" if spec.daypart == "night" else " per day"
+            fmt, dims = (lambda v: f"{v:,.1f}") if spec.per_date and kind == "int" else FMT[kind], list(dict.fromkeys(spec.group_by))[:2]
+            if unknown:
+                st.warning(f"I could not use this part: {', '.join(unknown)}. So this may not be what you asked. It shows only {ask.describe(spec)}.", icon=":material/help:")
+            else:
+                st.caption(f"Showing {ask.describe(spec)}.")
+            if d.empty or d.value.isna().all() or not d.value.any():
+                shut = spec.hours and set(spec.hours) <= {4, 5}
+                st.write("No orders are placed between 4 AM and 6 AM." if shut else "No orders match that. Night orders only exist from week 9.")
+                continue
+            drawn, t = False, None
+            if not dims:
+                st.markdown(fmt(d.value[0]) if unknown else f"### {fmt(d.value[0])}")
+            else:
+                hi, lo = d.loc[d.value.idxmax()], d.loc[d.value.idxmin()]
+                lab = lambda r: ", ".join(str(nice(x, r[x])) for x in dims)
+                st.markdown(f"Highest: **{lab(hi)}** at {fmt(hi.value)}. Lowest: **{lab(lo)}** at {fmt(lo.value)}.")
+                x, ordered = dims[0], dims[0] in ("week", "hr")
+                second = dims[1] if len(dims) == 2 else None
+                pal = {"night": ui.NIGHT, "day": ui.DAY, "free_delivery": ui.FREE, "control": ui.CONTROL}
+                if second is None or d[second].isin(pal).all():
+                    f = ui.fig(300)
+                    parts = [(None, d)] if second is None else list(d.groupby(second))
+                    if second: ui.key(*[(nice(second, g), pal[g]) for g, _ in parts])
+                    for g, s in parts:
+                        col = pal.get(g, ui.NIGHT)
+                        kw = dict(x=[nice(x, v) for v in s[x]], y=s.value, customdata=[fmt(v) for v in s.value], hovertemplate="%{x}<br><b>%{customdata}</b><extra></extra>")
+                        if ordered:
+                            f.add_scatter(mode="lines+markers", line=dict(color=col, width=2), marker=dict(size=8, color=col), **kw)
+                            f.update_yaxes(rangemode="tozero")
+                        else:
+                            f.add_bar(marker_color=col, width=.3 if second is None else None, **kw)
+                    f.update_yaxes(ticksuffix="%" if kind == "pct" else "")
+                    if kind.startswith("inr"): ui.rupee_axis(f, d.value)
+                    ui.show(f, f"ask{i}")
+                    drawn = True
+                t = d.copy()
+                for x in dims: t[x] = [nice(x, v) for v in t[x]]
+                t["value"] = [fmt(v) for v in d.value]
+                if "orders" in t: t["orders"] = [f"{int(v):,}" for v in t.orders]
+                heads = {c: {**ask.DIMS, "value": name, "orders": "Orders"}.get(c, c) for c in t.columns if not (c == "orders" and name == "Orders")}
+                t = (t.to_dict("records"), heads, [c for c in heads if c not in dims])
+                if not drawn:
+                    with st.container(height=360 if len(d) > 8 else "content", border=False): ui.table(*t)
+            with st.expander(("Numbers and query" if drawn else "Query") + (" (question read by Claude)" if how == "Claude" else "")):
+                if drawn: ui.table(*t)
+                st.code(sql, language="sql")
 ui.html('<p class="note">The language step can only choose from a fixed list of measures and filters. It cannot write its own SQL or make up a figure. The line above each answer says exactly what was counted.</p>')

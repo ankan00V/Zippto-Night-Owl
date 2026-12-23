@@ -61,6 +61,8 @@ python3.12 -m venv .venv
 
 **Chat page.** It works without a key by matching words to measures and filters. With an `ANTHROPIC_API_KEY` in the environment or in Streamlit secrets, Claude reads the questions those rules cannot. Either way the query is built from a fixed list, never written by the model.
 
+**Tests on GitHub.** Every push runs the [tests](.github/workflows/tests.yml). Those that need the raw files are skipped there, because the raw files are not in the repo.
+
 ## What is in the repo
 
 The raw files are not included, because they are the organisers' to share. `data/app/orders.parquet` holds the cleaned orders behind the dashboard. It has order and customer numbers, but no names or contact details.

@@ -7,8 +7,8 @@ E = ui.results("experiment")
 eff = {e["key"]: e for e in E["effects"]}
 ui.page("Free delivery gave an early burst that faded",
         f"Half the users got night delivery free and half paid ₹25. Across all four cities, over eight weeks, the free group ordered {eff['orders_per_user']['lift']:.1f}% more at night. "
-        "The gap closed week by week, and by week 16 it was too small to measure.")
-cities = st.columns([1, 2])[0].multiselect("City", ui.CITIES, placeholder="All cities", key="x_city")
+        "The lift shrank over the eight weeks, and by week 16 it was too small to measure.")
+cities = ui.panel("filters").columns([1, 2])[0].multiselect("City", ui.CITIES, placeholder="All cities", key="x_city")
 cw = f"WHERE city IN ({sql_list(cities)})" if cities else ""
 aw = f"AND city IN ({sql_list(cities)})" if cities else ""
 users = q(f"SELECT experiment_group AS g, sum(users)::DOUBLE AS n FROM users {cw} GROUP BY 1").set_index("g").n
@@ -32,9 +32,8 @@ wk = lift(q(f"""SELECT week, g, sum(k)::DOUBLE AS s, sum(k*k)::DOUBLE AS s2 FROM
 tot = lift(q(f"""SELECT 1 AS x, g, sum(k)::DOUBLE AS s, sum(k*k)::DOUBLE AS s2 FROM (SELECT experiment_group AS g, customer_no, count(*) AS k
         FROM orders WHERE daypart='night' {aw} GROUP BY ALL) GROUP BY ALL"""), "x")[0]
 
-a, b = st.columns([1.35, 1], gap="large")
-with a:
-    ui.h2("Extra night orders from free delivery, by week", "Lift in night orders per assigned user, with 95% intervals. Zero means both groups order equally often.")
+a, b = st.columns([1.35, 1], gap="small")
+with a, ui.panel("lift", "Extra night orders from free delivery, by week", "Lift in night orders per assigned user, with 95% intervals. Zero means both groups order equally often."):
     f = ui.fig(350)
     x, y = [w[0] for w in wk], [w[3] for w in wk]
     f.add_scatter(x=x, y=y, mode="lines+markers", line=dict(color=FREE, width=2), marker=dict(size=11, color=FREE, line=dict(color="#fff", width=2)),
@@ -48,8 +47,7 @@ with a:
         f.add_annotation(x=x[i], y=y[i], text=f"<b>{pct(y[i], 0, True)}</b>", showarrow=False, xshift=30 if i == 0 else -20, yshift=8 if i == 0 else -15, font=dict(color=ui.INK, size=16))
     f.update_xaxes(dtick=1, title_text="Week", range=[8.6, 16.4]); f.update_yaxes(ticksuffix="%")
     ui.show(f, "lift")
-with b:
-    ui.h2("Users who have ordered at night", "Cumulative share of assigned users. Free delivery brought people in sooner. The control group caught up.")
+with b, ui.panel("conv", "Users who have ordered at night", "Cumulative share of assigned users. Free delivery brought people in sooner. The control group caught up."):
     c = q(f"""SELECT g, w AS week, count(*) AS n FROM (SELECT experiment_group AS g, customer_no, min(week) AS w FROM orders
               WHERE daypart='night' {aw} GROUP BY ALL) GROUP BY ALL ORDER BY w""")
     ui.key(("Free delivery", FREE), ("Control", CONTROL))
@@ -61,23 +59,22 @@ with b:
     f.update_yaxes(ticksuffix="%", rangemode="tozero"); f.update_xaxes(dtick=1, title_text="Week")
     ui.show(f, "conv")
 
-l, r = st.columns([1.35, 1], gap="large")
-with l:
-    ui.h2("What changed and what did not", "Change in the free group against control, all four cities, with 95% intervals. Grey means it could be chance.")
+l, r = st.columns([1.35, 1], gap="small")
+with l, ui.panel("effects", "What changed and what did not", "Change in the free group against control, all four cities, with 95% intervals. Grey means it could be chance after correcting for seven tests."):
     pv = lambda e: e.get("p_holm", e["p"])
     ui.rows_chart([dict(label=e["metric"].replace("Conversion: placed any night order", "Conversion").replace("Frequency: night orders per night customer", "Frequency").replace(", before store cost", "").replace(", day and night", ""),
                         value=pct(e["lift"], 1, True), x=e["lift"], lo=e["lift_lo"], hi=e["lift_hi"], color=FREE if pv(e) < .05 else "#8A90A0",
-                        hover=f"<b>{pct(e['lift'], 1, True)}</b><br>95% interval {pct(e['lift_lo'], 1, True)} to {pct(e['lift_hi'], 1, True)}") for e in E["effects"]], "effects")
+                        hover=f"95% interval {pct(e['lift_lo'], 1, True)} to {pct(e['lift_hi'], 1, True)}") for e in E["effects"]], caption=(0, "No change"))
 with r:
     m = eff["night_margin_user"]
-    ui.h2("The waiver costs more than it brings in")
-    ui.html(f'<p class="verdict">The free group earned {inr(-m["diff"], 2)} less night margin per assigned user, before store costs. '
-            f'Lift would have to reach {E["breakeven_lift"]:.0f}% to pay for itself. Even launch week reached only {E["weekly"][0]["lift"]:.0f}%.</p>')
+    with st.container(key="statement", height="stretch"):
+        ui.html(f'<p class="say mid">The waiver costs more than it brings in</p><p class="sub">The free group earned {inr(-m["diff"], 2)} less night margin per assigned user, before store costs. '
+                f'Lift would have to reach {E["breakeven_lift"]:.0f}% to pay for itself. Even launch week reached only {E["weekly"][0]["lift"]:.0f}%.</p>')
     bal = {x["metric"]: x for x in E["balance"]}
     days, had = bal["Days since sign-up"], bal["Share who ordered at all before launch"]
-    ui.h2("Was it a fair test?")
-    ui.html(f'<p class="lede">Yes. The groups match on size, city, past orders, GMV and margin. Two gaps are small: the free group signed up {-days["diff"]:.0f} days later on average, '
-            f'and {100 * had["free"]:.0f}% of it had ordered before, against {100 * had["control"]:.0f}%. Adjusting for sign-up date and past orders leaves the lift at {pct(E["adjusted"]["lift"], 1, True)}.</p>')
+    with ui.panel("fair", "Was it a fair test?"):
+        ui.html(f'<p class="lede">Mostly. The groups match on size, city, past orders, GMV and margin. Two small gaps are more than chance should allow: the free group signed up {-days["diff"]:.0f} days later on average, '
+                f'and {100 * had["free"]:.0f}% of it had ordered before, against {100 * had["control"]:.0f}%. Adjusting for sign-up date and past orders leaves the lift at {pct(E["adjusted"]["lift"], 1, True)}.</p>')
 
 F = {"orders_per_user": lambda v: f"{v:.3f}", "conversion": lambda v: pct(100 * v), "frequency": lambda v: f"{v:.2f}", "day_orders": lambda v: f"{v:.3f}"}
 def p(v): return "n/a" if v is None else "<0.001" if v < .001 else f"{v:.3f}"

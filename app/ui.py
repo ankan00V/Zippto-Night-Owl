@@ -9,6 +9,7 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
 INK, MUTED, GRID, WASH = "#0B0B0F", "#5F6472", "#E3E5EA", "#F4F5F8"
+LINE, CANVAS, BAR = "#D3D8E4", "#F1F3F9", "#FAFBFD"               # section borders, page background, section header
 NAVY, NAVY_TEXT = "#12319E", "#D5DEFF"                          # the statement panel
 NIGHT, DAY, NIGHT_ON_SKY, DAY_ON_SKY = "#1B48E8", "#D9730D", "#7390FF", "#E27D1C"
 FREE, CONTROL = "#00897B", "#8E3B8A"
@@ -72,48 +73,76 @@ def pct(v, d=1, sign=False):
 
 
 CSS = f"""<style>
-.block-container {{max-width: 1360px; padding: 4.3rem 1.5rem 4rem}}
-.stApp {{letter-spacing: -.01em}}
+.stApp, [data-testid="stMain"] {{background: {CANVAS}; letter-spacing: -.01em}}
+[data-testid="stHeader"] {{background: #fff; border-bottom: 1px solid {LINE}}}
+.block-container {{max-width: 1360px; padding: 4.9rem 1.5rem 4rem}}
 h1 {{font-weight: 320 !important; letter-spacing: -.042em; line-height: 1 !important; font-size: clamp(2.3rem, 4.3vw, 3.7rem) !important; max-width: 21ch; text-wrap: balance; padding: 0 !important}}
-h2 {{font-weight: 360 !important; letter-spacing: -.03em; font-size: 1.85rem !important; line-height: 1.12 !important; padding: 2.1rem 0 .45rem !important; text-wrap: balance}}
-.st-key-head {{padding: 1.8rem 0 1.7rem; border-bottom: 1px solid {GRID}; margin-bottom: .4rem}}
+h2 {{font-weight: 380 !important; letter-spacing: -.03em; font-size: 1.6rem !important; line-height: 1.15 !important; padding: 0 !important; text-wrap: balance}}
+.st-key-head {{padding: 1.5rem 0 1.1rem}}
 .lede {{color: #33363F; max-width: 50ch; font-size: 1.12rem; line-height: 1.5; margin: 0}}
-.note {{color: {MUTED}; font-size: .94rem; line-height: 1.5; max-width: 72ch; margin: .1rem 0 .4rem}}
-.st-key-statement {{background: {NAVY}; padding: 2rem 2rem 1.9rem}}
-.st-key-statement .say {{color: #fff; font-family: {SERIF}; font-weight: 320; font-size: clamp(2.1rem, 4vw, 3.5rem); line-height: 1; letter-spacing: -.042em; max-width: 22ch; text-wrap: balance; margin: 0 0 .9rem}}
-.st-key-statement .sub {{color: {NAVY_TEXT}; font-size: 1.05rem; line-height: 1.5; max-width: 66ch; margin: 0}}
-.kpis {{display: grid; grid-template-columns: repeat(6, 1fr); border: solid {GRID}; border-width: 1px 0; margin: .2rem 0 .6rem}}
-.kpi {{padding: 1.15rem .4rem 1.1rem 1.1rem}} .kpi:first-child {{padding-left: 0}} .kpi + .kpi {{border-left: 1px solid {GRID}}}
-.kpi .l {{color: {MUTED}; font-size: .94rem}} .kpi .v {{font-family: {SERIF}; font-size: clamp(1.7rem, 2.5vw, 2.35rem); font-weight: 340; letter-spacing: -.035em; line-height: 1.25; margin: .1rem 0 .35rem; color: {INK}; white-space: nowrap; font-variant-numeric: lining-nums}}
-.kpi .s {{font-size: .9rem; color: {MUTED}; line-height: 1.55; font-variant-numeric: tabular-nums; white-space: nowrap}}
-.dot {{display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px}}
-.key {{color: {MUTED}; font-size: .94rem; margin: 0 0 .2rem}} .key span {{margin-right: 1.1rem}}
-table.t {{border-collapse: collapse; width: 100%; font-size: .98rem; margin: .4rem 0 1rem}}
-table.t th {{text-align: left; font-weight: 500; color: {MUTED}; border-bottom: 1px solid {INK}; padding: .5rem .8rem .5rem 0; vertical-align: bottom}}
-table.t td {{border-bottom: 1px solid {GRID}; padding: .6rem .8rem .6rem 0; vertical-align: top; color: {INK}}} table.t tbody tr:hover td {{background: {WASH}}}
-table.t .n {{text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: .8rem}}
+.note {{color: {MUTED}; font-size: .94rem; line-height: 1.5; max-width: 72ch; margin: 0}}
+
+/* A section: white, bordered, with its own header bar */
+[class*="st-key-panel_"] {{background: #fff; border: 1px solid {LINE}; padding: 1.25rem 1.4rem 1.3rem}}
+[class*="st-key-head_"] {{width: calc(100% + 2.8rem) !important; max-width: none !important; margin: -1.25rem -1.4rem .15rem; padding: 1.05rem 1.4rem 1rem; background: {BAR}; border-bottom: 1px solid {LINE}; gap: .35rem}} [class*="st-key-head_"] [data-testid="stMarkdownContainer"] {{margin-bottom: 0}}
+.st-key-panel_filters {{padding: .95rem 1.4rem 1.15rem}}
+[class*="st-key-statement"] {{background: {NAVY}; border: 1px solid {NAVY}; padding: 1.9rem 1.8rem 1.8rem; justify-content: center}}
+[class*="st-key-statement"] .say {{color: #fff; font-family: {SERIF}; font-weight: 320; font-size: clamp(2.1rem, 4vw, 3.5rem); line-height: 1; letter-spacing: -.042em; max-width: 22ch; text-wrap: balance; margin: 0 0 .9rem}}
+[class*="st-key-statement"] .say.mid {{font-size: clamp(1.8rem, 2.6vw, 2.3rem); line-height: 1.08; letter-spacing: -.035em}}
+[class*="st-key-statement"] .sub {{color: {NAVY_TEXT}; font-size: 1.05rem; line-height: 1.5; max-width: 66ch; margin: 0}}
+
+/* Number strip. The gaps between cells are the borders, so they hold at any column count */
+.kpis {{display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; background: {LINE}; border: 1px solid {LINE}}}
+.kpi {{background: #fff; padding: 1.1rem 1.15rem 1.05rem; min-width: 0}} .kpi.end {{background: {NAVY}}} .kpi.end .l {{color: {NAVY_TEXT}}} .kpi.end .v {{color: #fff}}
+.kpi .l {{color: {MUTED}; font-size: .94rem}} .kpi .v {{font-family: {SERIF}; font-size: clamp(1.7rem, 2.4vw, 2.25rem); font-weight: 340; letter-spacing: -.035em; line-height: 1.25; margin: .1rem 0 .1rem; color: {INK}; white-space: nowrap; font-variant-numeric: lining-nums}}
+.kpi .s {{display: flex; align-items: center; font-size: .9rem; color: {MUTED}; line-height: 1.3; padding: .32rem 0; border-top: 1px solid {GRID}; font-variant-numeric: tabular-nums; white-space: nowrap}} .kpi .v + .s {{margin-top: .5rem}} .kpi .s b {{margin-left: auto; font-weight: 500; color: {INK}}}
+.kpis + .foot {{background: #fff; border: 1px solid {LINE}; border-top: 0; color: {MUTED}; font-size: .9rem; line-height: 1.5; margin: 0; padding: .7rem 1.15rem}}
+.dot {{display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px}}
+.key {{color: {MUTED}; font-size: .94rem; margin: 0}} .key span {{margin-right: 1.1rem}}
+
+/* Rows: name, mark, value on one line. In a narrow section the mark drops below */
+.rows {{container-type: inline-size; margin: -.35rem 0 -.5rem}}
+.row {{display: grid; grid-template-columns: minmax(0, 15.2rem) minmax(0, 1fr) 4.9rem; column-gap: 1rem; align-items: center; min-height: 3.05rem; border-top: 1px solid {GRID}; color: {INK}; font-size: .98rem; line-height: 1.3}} .row:first-child, .row.cap + .row {{border-top: 0}}
+.row > b {{text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap}}
+.tr {{position: relative; align-self: stretch}} .tr i {{position: absolute; top: 50%}}
+.tr .z {{top: 0; bottom: 0; width: 1px; background: #A9AFBE}} .tr .bg {{left: 0; right: 0; height: 16px; margin-top: -8px; background: {WASH}}} .tr .br {{height: 16px; margin-top: -8px}} .tr .iv {{height: 4px; margin-top: -2px; opacity: .38}}
+.tr .pt {{width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; border: 2px solid #fff}} .tr .mk {{width: 2px; height: 28px; margin: -14px 0 0 -1px; background: {INK}}}
+.row.cap {{min-height: 1.7rem; font-size: .86rem; color: {MUTED}}} .row.cap span {{position: absolute; bottom: .1rem; transform: translateX(-50%); white-space: nowrap}}
+.tr[data-tip]:hover::after {{content: attr(data-tip); position: absolute; z-index: 5; left: 50%; bottom: calc(100% - .5rem); transform: translateX(-50%); width: max-content; max-width: 17rem; background: #fff; border: 1px solid {LINE}; padding: .45rem .65rem; font-size: .88rem; line-height: 1.4; box-shadow: 0 4px 14px rgba(18,30,80,.12)}}
+@container (max-width: 520px) {{.row {{grid-template-columns: minmax(0, 1fr) auto; padding: .7rem 0 .55rem; row-gap: .1rem}} .row .tr {{grid-column: 1 / -1; grid-row: 2; height: 1.75rem}} .row.cap {{padding: 0; min-height: 0}} .row.cap .tr {{height: 1.5rem}} .row.cap > :not(.tr) {{display: none}}}}
+
+table.t {{border-collapse: collapse; width: 100%; font-size: .98rem; margin: 0}}
+table.t th {{text-align: left; font-weight: 500; color: {MUTED}; border-bottom: 1px solid {LINE}; padding: .1rem .8rem .6rem 0; vertical-align: bottom}}
+table.t td {{border-bottom: 1px solid {GRID}; padding: .62rem .8rem .62rem 0; vertical-align: top; color: {INK}}} table.t tbody tr:last-child td {{border-bottom: 0}} table.t tbody tr:hover td {{background: {WASH}}} table.t tbody tr.sum td {{font-weight: 600}}
+table.t .n {{text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: .8rem}} table.t :is(th, td):last-child {{padding-right: 0}}
 table.t .n + td:not(.n), table.t .n + th:not(.n) {{padding-left: 1.4rem}}
 .scroll {{overflow-x: auto}}
-.verdict {{font-family: {SERIF}; font-weight: 360; letter-spacing: -.02em; font-size: 1.55rem; line-height: 1.25; max-width: 44em; border-left: 3px solid {NIGHT}; padding: .1rem 0 .1rem 1.2rem; margin: 1rem 0}}
-.qa {{border-top: 1px solid {GRID}; padding-top: 1rem; line-height: 1.45}} .qa.a {{font-family: {SERIF}; font-weight: 360; font-size: 1.6rem; letter-spacing: -.03em; line-height: 1.22; font-variant-numeric: lining-nums}}
+.verdict {{font-family: {SERIF}; font-weight: 360; letter-spacing: -.02em; font-size: 1.5rem; line-height: 1.28; max-width: 44em; margin: 0}}
+.qa {{line-height: 1.45}} .qa.a {{font-family: {SERIF}; font-weight: 360; font-size: 1.6rem; letter-spacing: -.03em; line-height: 1.22; font-variant-numeric: lining-nums}}
+
 [data-testid="stButtonGroup"] > div {{gap: 1.5rem; width: fit-content; max-width: 100%}}
 [data-testid="stButtonGroup"] button {{border: 0 !important; background: none !important; color: {MUTED}; min-height: 40px; padding: 0; box-shadow: inset 0 -1px {GRID}}} [data-testid="stButtonGroup"] button p {{color: inherit; font-weight: 500; font-size: 1rem}}
 [data-testid="stButtonGroup"] button:hover {{color: {INK}}}
 [data-testid="stButtonGroup"] button[aria-checked="true"], [data-testid="stButtonGroup"] button[aria-pressed="true"], [data-testid="stButtonGroup"] button[kind$="Active"] {{color: {INK} !important; box-shadow: inset 0 -2px {NIGHT}}}
-[data-testid="stExpander"] details {{border: 0; border-top: 1px solid {GRID}; background: none}} [data-testid="stExpander"] summary {{padding: .75rem 0; color: {MUTED}; background: none !important}} [data-testid="stExpander"] summary:hover {{color: {NIGHT}}}
-[data-testid="stExpanderDetails"] {{padding: 0 0 1rem}}
-.st-key-answers [data-testid="stExpander"] details {{border: 0}} .st-key-answers > div:first-child .qa {{border-top-color: transparent; padding-top: 0}} .st-key-answers [data-testid="stExpander"] summary {{padding: .1rem 0 .5rem; min-height: 0}} .st-key-answers [data-testid="stVerticalBlock"] {{gap: .35rem}}
-.st-key-plan h2 {{padding-top: 0 !important}} .st-key-sim {{padding-top: 1.1rem}} .st-key-strip .kpis {{border-top: 0; margin-top: 0}}
+[data-testid="stExpander"] details {{border: 1px solid {LINE}; background: #fff}} [data-testid="stExpander"] summary {{padding: .85rem 1.4rem; color: {MUTED}; background: none !important}} [data-testid="stExpander"] summary:hover {{color: {NIGHT}}}
+[data-testid="stExpanderDetails"] {{padding: .2rem 1.4rem 1.2rem}}
+[class*="st-key-panel_"] [data-testid="stExpander"] details {{border: 0; border-top: 1px solid {GRID}}} [class*="st-key-panel_"] [data-testid="stExpander"] summary {{padding: .75rem 0 .1rem}} [class*="st-key-panel_"] [data-testid="stExpanderDetails"] {{padding: .6rem 0 0}}
+.st-key-samples button {{background: #fff; border-color: {LINE}}}
+[class*="st-key-panel_ask"] [data-testid="stChatMessage"] {{background: none; padding: 0}} [data-testid="stChatInput"] > div {{background: #fff; border-color: {LINE}}}
+.st-key-panel_answers {{padding: 0}} .st-key-panel_answers, .st-key-panel_answers [data-testid="stVerticalBlock"] {{gap: 0}} .st-key-panel_answers [data-testid="stHorizontalBlock"] {{gap: 0; border-top: 1px solid {GRID}}} .st-key-panel_answers > :first-child [data-testid="stHorizontalBlock"], .st-key-panel_answers > [data-testid="stHorizontalBlock"]:first-child {{border-top: 0}}
+.st-key-panel_answers [data-testid="stColumn"] {{padding: 1.05rem 1.4rem .75rem}} .st-key-panel_answers [data-testid="stColumn"]:first-child {{background: {BAR}; border-right: 1px solid {GRID}}} .st-key-panel_answers [data-testid="stExpander"] details {{border: 0 !important}} .st-key-panel_answers [data-testid="stExpander"] summary {{padding: .35rem 0 .2rem; min-height: 0}}
 @media (min-width: 1000px) {{[data-testid="stToolbar"] > div > div:first-child:not([data-testid])::before {{content: "Zippto Night Owl"; font-family: {SERIF}; font-size: 1.22rem; letter-spacing: -.03em; color: {INK}; white-space: nowrap; padding: 0 1.4rem 0 1.5rem}}}}
 [data-testid="stTopNavLink"] {{background: none !important}} [data-testid="stTopNavLink"][aria-current="page"] {{box-shadow: inset 0 -2px {NIGHT}}}
 :is(a, button, summary, [role=radio], [role=slider]):focus-visible {{outline: 2px solid {NIGHT} !important; outline-offset: 2px}}
 [data-testid="stMain"], [data-testid="stMain"]:focus-visible {{outline: none !important; box-shadow: none}}
-@media (max-width: 900px) {{.block-container {{padding: 4rem .8rem 3rem}} .kpis {{grid-template-columns: repeat(2, 1fr)}} .kpi, .kpi:first-child {{padding: .8rem .8rem}} .kpi:nth-child(odd) {{border-left: 0; padding-left: 0}} .kpi:nth-child(n+3) {{border-top: 1px solid {GRID}}}
-  .st-key-statement {{padding: 1.3rem 1.1rem}} .st-key-head {{padding: .8rem 0 1.1rem}} .verdict {{font-size: 1.3rem}} .kpi .v {{font-size: 1.75rem}}}}
-@media (min-width: 641px) and (max-width: 900px) {{.kpis {{grid-template-columns: repeat(3, 1fr)}} .kpi:nth-child(odd) {{border-left: 1px solid {GRID}; padding-left: .8rem}} .kpi:nth-child(3n+1) {{border-left: 0; padding-left: 0}} .kpi:nth-child(3) {{border-top: 0}}}}
-@media (max-width: 640px) {{[data-testid="stButtonGroup"] > div {{gap: 1rem}} table.stack thead {{display: none}} table.stack tr {{display: block; border-bottom: 1px solid {GRID}; padding: .7rem 0}} table.stack td, table.stack .n, table.stack .n + td:not(.n) {{display: flex; justify-content: space-between; gap: 1.2rem; border: 0; padding: .16rem 0; text-align: right; white-space: normal}}
+@media (max-width: 1100px) {{.kpis {{grid-template-columns: repeat(3, 1fr)}}}}
+@media (max-width: 900px) {{.block-container {{padding: 4.4rem .8rem 3rem}} .st-key-head {{padding: .8rem 0 .7rem}} .kpi .v {{font-size: 1.75rem}} .verdict {{font-size: 1.3rem}}}}
+@media (max-width: 640px) {{.kpis {{grid-template-columns: repeat(2, 1fr)}} .kpi {{padding: .85rem .8rem .7rem}} .kpi .v {{font-size: 1.6rem}} .kpis + .foot {{padding: .7rem .8rem}}
+  [class*="st-key-panel_"] {{padding: 1rem}} [class*="st-key-head_"] {{width: calc(100% + 2rem) !important; margin: -1rem -1rem .1rem; padding: .9rem 1rem .85rem}} [class*="st-key-statement"] {{padding: 1.3rem 1.1rem}} [data-testid="stExpander"] summary {{padding: .8rem 1rem}} [data-testid="stExpanderDetails"] {{padding: .2rem 1rem 1rem}}
+  .st-key-panel_answers {{padding: 0}} .st-key-panel_answers [data-testid="stColumn"] {{padding: .8rem 1rem .7rem}} .st-key-panel_answers [data-testid="stColumn"]:first-child {{border-right: 0}}
+  [data-testid="stButtonGroup"] > div {{gap: 1rem}} table.stack thead {{display: none}} table.stack tr {{display: block; border-bottom: 1px solid {GRID}; padding: .7rem 0}} table.stack tbody tr:last-child {{border-bottom: 0}} table.stack td, table.stack .n, table.stack .n + td:not(.n) {{display: flex; justify-content: space-between; gap: 1.2rem; border: 0; padding: .16rem 0; text-align: right; white-space: normal}}
   table.stack td::before {{content: attr(data-l); color: {MUTED}; text-align: left; flex: none}} table.stack td:first-child {{font-weight: 600; text-align: left}} table.stack td:first-child::before {{display: none}}
-  .st-key-head [data-testid="stHorizontalBlock"] {{gap: 1.9rem}} .st-key-answers [data-testid="stHorizontalBlock"] {{gap: .5rem}} .qa.a {{border-top: 0; padding-top: 0}}}}
+  .st-key-head [data-testid="stHorizontalBlock"] {{gap: 1.9rem}}}}
 </style>"""
 
 
@@ -129,10 +158,15 @@ def page(title, lede=None):
             r.html(f'<p class="lede">{lede}</p>')
 
 
-def h2(t, note=None):
-    st.header(t, anchor=False)
-    if note:
-        html(f'<p class="note">{note}</p>')
+def panel(k, title=None, note=None, height="stretch"):
+    """A bordered section with its own header bar. Use as `with ui.panel(...)`. Two side by side end at the same height."""
+    box = st.container(key=f"panel_{k}", height=height)
+    if title:
+        with box.container(key=f"head_{k}"):
+            st.header(title, anchor=False)
+            if note:
+                html(f'<p class="note">{note}</p>')
+    return box
 
 
 def key(*items):
@@ -143,40 +177,39 @@ def table(rows, cols, num=(), stack=False):
     """rows: list of dicts. cols: {field: header}. num: fields to right-align. stack: on a phone, show each row as a short list."""
     cls = lambda c: ' class="n"' if c in num else ""
     head = "".join(f"<th{cls(c)}>{h}</th>" for c, h in cols.items())
-    body = "".join("<tr>" + "".join(f'<td{cls(c)} data-l="{cols[c]}">{r[c]}</td>' for c in cols) + "</tr>" for r in rows)
+    body = "".join(f"<tr{' class=\"sum\"' if r.get('_sum') else ''}>" + "".join(f'<td{cls(c)} data-l="{cols[c]}">{r[c]}</td>' for c in cols) + "</tr>" for r in rows)
     html(f'<div class="scroll"><table class="t{' stack' if stack else ''}"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
 
 
-def side_labels(f, y, left, right):
-    """Text at the two edges of the chart, on its own axis so it lines up with the page at any width."""
-    for x, side, texts in ((0, "right", left), (1, "left", right)):
-        f.add_scatter(x=[x] * len(y), y=y, text=texts, mode="text", textposition=f"middle {side}", textfont=dict(color=INK, size=15), xaxis="x2", hoverinfo="skip", cliponaxis=False)
-    f.update_layout(xaxis2=dict(overlaying="x", range=[0, 1], visible=False, fixedrange=True))
+def rows_chart(rows, bars=False, caption=None):
+    """One line per item: name, mark, value. A dot with its interval, or a bar.
 
-
-def rows_chart(rows, k, bars=False, pad=.03):
-    """One line per item: name on the left, value on the right, and the mark below them. Reads the same on a phone.
-
-    rows: dicts with label, value (text), x, and optionally lo, hi, color, hover.
+    rows: dicts with label, value (text), x, and optionally lo, hi, color, mark (a tick on the bar), hover.
+    caption: (x, text) printed above the marks, to name the zero line or the tick.
     """
-    n = len(rows)
-    f = fig(62 * n + 6, margin=dict(l=0, r=0, t=2, b=4))
-    xs = [v for r in rows for v in (r["x"], r.get("lo"), r.get("hi"), 0) if v is not None]
-    lo, hi = min(xs), max(xs); span = (hi - lo) or 1
-    for i, r in enumerate(rows):
-        y, col = n - 1 - i, r.get("color", NIGHT)
-        if lo < 0: f.add_shape(type="line", x0=0, x1=0, y0=y - .4, y1=y, line=dict(color=INK, width=1), layer="below")
+    xs = [v for r in rows for v in (r["x"], r.get("lo"), r.get("hi"), r.get("mark"), 0) if v is not None]
+    lo, hi = min(xs), max(xs)
+    pad = .04 * ((hi - lo) or 1)
+    lo, hi = lo - pad if lo < 0 or not bars else 0, hi + pad
+    at = lambda v: 100 * (v - lo) / (hi - lo)
+    bar = lambda c, a, b, col: f'<i class="{c}" style="left:{at(min(a, b)):.2f}%;width:{abs(at(b) - at(a)):.2f}%;background:{col}"></i>'
+    out = ""
+    if caption:
+        out += f'<div class="row cap"><div></div><div class="tr"><span style="left:{at(caption[0]):.2f}%">{caption[1]}</span></div><div></div></div>'
+    for r in rows:
+        col, marks = r.get("color", NIGHT), ""
         if bars:
-            f.add_shape(type="rect", x0=0, x1=r["x"], y0=y - .32, y1=y - .08, fillcolor=col, line_width=0)
-        elif r.get("lo") is not None:
-            f.add_shape(type="line", x0=r["lo"], x1=r["hi"], y0=y - .2, y1=y - .2, line=dict(color=col, width=3), opacity=.4)
-    f.add_scatter(x=[r["x"] for r in rows], y=[n - 1.2 - i for i in range(n)], mode="markers", customdata=[r.get("hover", r["value"]) for r in rows],
-                  marker=dict(size=12, color=[r.get("color", NIGHT) for r in rows], line=dict(color="#fff", width=2), opacity=0 if bars else 1),
-                  hovertemplate="%{customdata}<extra></extra>")
-    f.update_layout(hovermode="closest", hoverdistance=40)
-    f.update_xaxes(range=[lo - pad * span if lo < 0 else 0, hi + pad * span], showticklabels=False, showline=False); f.update_yaxes(range=[-.55, n - .5], showgrid=False, showticklabels=False, showline=False)
-    side_labels(f, [n - .76 - i for i in range(n)], [r["label"] for r in rows], [f"<b>{r['value']}</b>" for r in rows])
-    show(f, k)
+            marks += ('<i class="bg"></i>' if lo == 0 else "") + bar("br", 0, r["x"], col)
+        if lo < 0:
+            marks += f'<i class="z" style="left:{at(0):.2f}%"></i>'
+        if not bars:
+            if r.get("lo") is not None:
+                marks += bar("iv", r["lo"], r["hi"], col)
+            marks += f'<i class="pt" style="left:{at(r["x"]):.2f}%;background:{col}"></i>'
+        if r.get("mark") is not None:
+            marks += f'<i class="mk" style="left:{at(r["mark"]):.2f}%"></i>'
+        out += f'<div class="row"><div>{r["label"]}</div><div class="tr" data-tip="{r.get("hover", r["value"])}">{marks}</div><b>{r["value"]}</b></div>'
+    html(f'<div class="rows">{out}</div>')
 
 
 def fig(height=320, **layout):

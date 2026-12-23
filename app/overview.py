@@ -5,7 +5,7 @@ from ui import DAY, NIGHT, inr, pct, q, sql_list
 
 top = st.container()  # the sky chart is drawn here once the filters are known
 # ---- filters: one row, and everything on the page obeys them ----
-a, b, c, d = st.columns([1.25, 1.7, 1.1, 1.0], gap="medium")
+a, b, c, d = ui.panel("filters").columns([1.25, 1.7, 1.1, 1.0], gap="medium")
 cities = a.multiselect("City", ui.CITIES, placeholder="All cities", key="f_city")
 bands = b.multiselect("Hour band", ui.BANDS, placeholder="All hours", key="f_band")
 w0, w1 = c.slider("Week (launch is week 9)", 1, 16, (9, 16), key="f_week")
@@ -48,7 +48,7 @@ with top:
 
 # ---- KPIs ----
 def tile(label, val, fn):
-    subs = "".join(f'<div class="s"><i class="dot" style="background:{col}"></i>{n} {fn(p)}</div>'
+    subs = "".join(f'<div class="s"><i class="dot" style="background:{col}"></i>{n} <b>{fn(p)}</b></div>'
                    for p, n, col in (("night", "Night", NIGHT), ("day", "Day", DAY)) if has("night") and has("day"))
     return f'<div class="kpi"><div class="l">{label}</div><div class="v">{val}</div>{subs}</div>'
 al = k.loc["all"]
@@ -60,15 +60,13 @@ ui.html('<div class="kpis">' + "".join([
     tile("Margin per order", inr(al.margin, 1), g("margin", lambda v: inr(v, 1))),
     tile("Repeat rate", pct(rep["all"]), lambda p: pct(rep[p])),
     tile("On time", pct(al.on_time), g("on_time", pct)),
-]) + "</div>")
-ui.html('<p class="note">Repeat rate is the share of customers in this view with two or more orders. Night promises 15 minutes and day promises 10, so do not compare their on-time rates directly.</p>')
+]) + '</div><p class="foot">Repeat rate is the share of customers in this view with two or more orders. Night promises 15 minutes and day promises 10, so do not compare their on-time rates directly.</p>')
 
 # ---- trend and drill-down ----
 METRIC = {"Orders": ("count(*)", lambda v: f"{int(v):,}"), "GMV": ("sum(gmv)", inr), "Margin per order": ("avg(margin)", lambda v: inr(v, 2)),
           "Average order value": ("avg(gmv)", inr), "On time": ("100*avg(on_time::INT)", pct)}
-left, right = st.columns(2, gap="large")
-with left:
-    ui.h2("Week by week")
+left, right = st.columns(2, gap="small")
+with left, ui.panel("trend", "Week by week"):
     m = st.selectbox("Measure", list(METRIC), key="m", label_visibility="collapsed")
     expr, fmt = METRIC[m]
     t = q(f"SELECT week, daypart, ({expr})::DOUBLE AS v FROM orders WHERE {W} GROUP BY ALL ORDER BY week")
@@ -106,7 +104,8 @@ with right:
             v = ss[k]
         if v: go(lvl_city or v, v if lvl_city else None)
     where_now = "Margin per order by city" if not lvl_city else f"Margin per order, {lvl_city} stores" if not lvl_store else f"Store {lvl_store}, {lvl_city}"
-    ui.h2(where_now)
+    side = ui.panel("drill", where_now)
+with side:
     both = [p for p in ("Night", "Day") if has(p.lower())]
     part = both[0] if len(both) == 1 else st.segmented_control("Orders", both, key="d_part_" + "".join(both), label_visibility="collapsed", required=True, default=both[0])
     P = f"{W} AND daypart = '{part.lower()}'" + (f" AND city = '{lvl_city}'" if lvl_city else "") + (f" AND store_id = '{lvl_store}'" if lvl_store else "")
@@ -129,7 +128,7 @@ with right:
                       hovertemplate="<b>%{y}</b><br>%{text} per order<br>%{customdata[0]:,} orders, %{customdata[1]:.1f} per store per " + part.lower() + " in this view<br>%{customdata[2]} in total<extra></extra>")
             f.add_vline(x=0, line_color=ui.INK, line_width=1)
             span = max(abs(r.margin.min()), abs(r.margin.max()), 1)
-            f.update_xaxes(showgrid=False, showticklabels=False, range=[min(0, r.margin.min()) - .22 * span, max(0, r.margin.max()) + .22 * span])
+            f.update_xaxes(showgrid=False, showticklabels=False, range=[min(0, r.margin.min()) - .3 * span, max(0, r.margin.max()) + .22 * span])
             f.update_yaxes(showgrid=False, tickfont=dict(color=ui.INK, size=14), type="category")
             kc, kp = f"drill_{lvl_city}_{part}", f"pick_{lvl_city}_{part}"
             ui.show(f, kc, on_select=lambda: picked(kc, True), selection_mode="points")
