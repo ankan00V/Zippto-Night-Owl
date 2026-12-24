@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 -- 03_data_quality.sql : one row per issue, and the row-count waterfall.
 CREATE OR REPLACE TABLE dq_log AS
 SELECT * FROM (VALUES

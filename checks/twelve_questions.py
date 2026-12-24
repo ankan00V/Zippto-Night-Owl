@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 # The 12 answers, recomputed from the raw files in pandas, without seeing the SQL.
 # Written by a separate AI agent. Only file paths were changed. Run from the repo root.
 import pandas as pd, numpy as np

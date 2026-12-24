@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 """Small SVG charts for the PDF report. Plain vector output, same colours as the dashboard."""
 INK, MUTED, GRID, NIGHT, DAY, FREE, CONTROL = "#0B0B0F", "#5F6472", "#E3E5EA", "#1B48E8", "#D9730D", "#00897B", "#8E3B8A"
 NIGHT_D, DAY_D = "#7390FF", "#E27D1C"

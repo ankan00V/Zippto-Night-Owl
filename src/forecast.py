@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 """4-week night demand forecast (23 Nov to 20 Dec 2026), back-tested on held-out weeks."""
 import json
 import duckdb

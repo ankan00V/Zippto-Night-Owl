@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 -- 02_margin.sql : contribution margin per order, following cost_sheet.json.
 --   net revenue = 22% x (GMV - discount) + delivery fee
 --   margin      = net revenue - rider cost(hour) - packaging - night store cost

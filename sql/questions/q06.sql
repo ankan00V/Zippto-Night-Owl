@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 -- Store cost comes from store_nights (all enabled stores x all nights), not from orders,
 -- so a store-night with no orders would still be charged.
 WITH t AS (

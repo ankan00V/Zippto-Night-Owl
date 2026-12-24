@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 WITH n AS (SELECT customer_id, count(*) AS k FROM fct_orders
            WHERE since_launch AND daypart = 'night' GROUP BY customer_id)
 SELECT count(*) AS night_customers, count(*) FILTER (k >= 2) AS repeat_customers,

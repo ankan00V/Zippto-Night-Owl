@@ -1,3 +1,23 @@
+# Zippto-Night-Owl
+
+**Created and developed by Ankan Ghosh**
+
+© 2026 Ankan Ghosh. All rights reserved.
+
+This repository is published for portfolio review, educational
+evaluation, and technical demonstration.
+
+Viewing this project does not grant permission to:
+- Claim this project or its implementation as your own.
+- Reproduce or redistribute its source code without permission.
+- Use substantial portions of the implementation in another
+  project without authorization.
+
+Original authorship and development history are documented
+through this repository's Git commit history.
+
+For permissions, contact the author.
+
 # Zippto Night Owl: are late-night orders making or losing money?
 
 **They lose money.** Each night order (midnight to 4 AM) loses ₹21.52, while each day order makes ₹97.17. Nights lost ₹6.32 lakh in their first eight weeks.

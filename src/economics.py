@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 """Break-even volumes, decision scenarios, margin sensitivity and habit evidence."""
 import json
 import duckdb

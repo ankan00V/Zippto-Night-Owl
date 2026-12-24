@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 """Open the live dashboard in a real browser, wake it if it is asleep, and check that it draws.
 
 Streamlit's free host puts an app to sleep after 12 hours without a visitor, and only a page

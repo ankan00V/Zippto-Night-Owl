@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 """Build docs/zippto_night_owl_report.pdf and docs/cfo_memo.pdf. Results are read from outputs/ and the cleaned database.
 
 Layout rule, set by the owner on 23 December: keep it uncluttered. The memo is 1 page and the report is 11 pages. Do not squeeze it into fewer.

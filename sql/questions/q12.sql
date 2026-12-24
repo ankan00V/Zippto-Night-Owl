@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 -- Denominator is every assigned user, including those who never ordered at night.
 WITH u AS (SELECT experiment_group, count(*) AS users FROM assignment GROUP BY 1),
 n AS (SELECT experiment_group, count(*) AS night_orders FROM fct_orders

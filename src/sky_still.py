@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 """Save stills of the dashboard's torn sky for the PDF report. Run once; the images are kept in docs/assets."""
 import base64
 import io

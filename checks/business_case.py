@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 # The business case, attacked by an agent told to act as a hostile finance reviewer.
 # Written by a separate AI agent. Only file paths were changed. Run from the repo root.
 import pandas as pd, numpy as np, json

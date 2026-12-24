@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 """Free delivery vs control. Everything is measured per assigned user (intention to treat),
 because assignment, not ordering, is what was randomised. Users are the unit of variance:
 a user's orders are correlated, so order-level standard errors would be too small."""

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 """Shared data access, formatting, styling and chart defaults."""
 import json
 import re

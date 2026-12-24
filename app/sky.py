@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 """The hour-of-day chart, drawn over a day sky that is torn open to the night.
 
 The torn edge sits between 04:00 and 06:00, the two hours with no orders. Sky, stars and paper are all

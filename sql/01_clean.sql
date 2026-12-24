@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 -- 01_clean.sql : raw -> typed -> cleaned. Run by src/pipeline.py (DuckDB).
 -- Every rule below is counted in dq_log, so nothing is dropped silently.
 

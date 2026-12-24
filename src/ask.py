@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 """Ask the data. A question becomes a small validated spec, and the spec becomes SQL.
 
 The language step never writes SQL and never writes a number: it can only pick from the metrics,

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 """Build the cleaned DuckDB warehouse from data/raw. Usage: python src/pipeline.py"""
 from pathlib import Path
 import duckdb

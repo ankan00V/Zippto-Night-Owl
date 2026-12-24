@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 # The experiment, reanalysed from the raw files without seeing our result.
 # Written by a separate AI agent. Only file paths were changed. Run from the repo root.
 import os; os.makedirs('checks/tmp', exist_ok=True)

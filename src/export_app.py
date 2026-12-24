@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 """Write the small files the dashboard reads, and the answer table. Run after pipeline.py."""
 import json
 import duckdb

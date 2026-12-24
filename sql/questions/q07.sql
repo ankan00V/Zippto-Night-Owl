@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Ankan Ghosh
+# All rights reserved.
+
 WITH t AS (
   SELECT city, count(*) AS orders, sum(margin_before_store) AS m
   FROM fct_orders WHERE since_launch AND daypart = 'night' GROUP BY city),
